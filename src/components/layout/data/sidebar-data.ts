@@ -23,7 +23,7 @@ export const sidebarData: SidebarData = {
   ],
   navGroups: [
     {
-      title: 'Menú principal',
+      title: 'Menú',
       items: [
         {
           title: 'Inicio',

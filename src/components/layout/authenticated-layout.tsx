@@ -38,17 +38,18 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
               'peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]'
             )}
           >
-            <Header fixed className='border-b'>
+            <Header fixed className='border-b bg-background/80 backdrop-blur-md'>
               <Search className='me-auto' />
               <div className='flex items-center gap-2'>
                 <Button
                   onClick={openNuevaVenta}
                   size='sm'
-                  className='hidden sm:inline-flex gap-1.5 font-medium shadow-sm'
+                  className='hidden gap-1.5 font-medium sm:inline-flex'
+                  title='Nueva venta (tecla N)'
                 >
                   <Plus className='size-4' />
-                  <span>+ Nueva venta</span>
-                  <kbd className='ml-1 font-mono text-[10px] bg-primary-foreground/20 text-primary-foreground px-1.5 py-0.5 rounded'>
+                  <span>Nueva venta</span>
+                  <kbd className='ms-1 inline-flex h-5 items-center rounded border border-primary-foreground/25 bg-primary-foreground/15 px-1.5 text-[10px] font-medium text-primary-foreground'>
                     N
                   </kbd>
                 </Button>
@@ -57,7 +58,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
               </div>
             </Header>
 
-            <Main className='pb-24 md:pb-6 flex-1'>
+            <Main className='flex-1 pt-8 pb-28 md:px-8 md:pb-10'>
               {children ?? <Outlet />}
             </Main>
 

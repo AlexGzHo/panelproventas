@@ -47,7 +47,7 @@ export function NuevaVentaSheet() {
       >
         <SheetHeader className='p-6 border-b'>
           <div className='flex items-center gap-2'>
-            <div className='size-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary'>
+            <div className='flex size-9 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground'>
               <ShoppingBag className='size-4' />
             </div>
             <div>
@@ -55,27 +55,37 @@ export function NuevaVentaSheet() {
                 Nueva venta
               </SheetTitle>
               <SheetDescription className='text-xs'>
-                Registra una venta o suscripción en menos de 15 segundos
+                Cliente y producto: el resto se completa solo
               </SheetDescription>
             </div>
           </div>
         </SheetHeader>
 
-        <div className='flex-1 p-6 flex flex-col items-center justify-center text-center'>
-          <div className='size-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground mb-4'>
-            <PlusCircle className='size-6' />
+        <div className='flex flex-1 flex-col gap-6 p-6'>
+          <div className='flex items-start gap-3 rounded-xl border bg-muted/40 p-4'>
+            <PlusCircle className='mt-0.5 size-4 shrink-0 text-muted-foreground' />
+            <p className='text-sm text-muted-foreground'>
+              El formulario de registro rápido estará disponible pronto. Así
+              funcionará:
+            </p>
           </div>
-          <h3 className='font-medium text-base mb-1'>Formulario de registro</h3>
-          <p className='text-sm text-muted-foreground max-w-xs mb-4'>
-            El formulario de alta rápida de ventas con selección de cliente y
-            catálogo de productos se activará en la Fase 4.
-          </p>
-          <div className='rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground text-left w-full space-y-1.5'>
-            <p className='font-medium text-foreground'>Flujo previsto:</p>
-            <p>1. Buscar o crear cliente (combobox con autocompletado).</p>
-            <p>2. Seleccionar producto (agrupado por plataforma).</p>
-            <p>3. Confirmar fechas, método de pago y guardar en ≤ 4 pasos.</p>
-          </div>
+          <ol className='space-y-4'>
+            {[
+              ['Elige el cliente', 'Búscalo por nombre o créalo al momento.'],
+              ['Elige el producto', 'Agrupado por plataforma, con su precio.'],
+              ['Confirma y guarda', 'Fechas y método de pago ya vienen listos.'],
+            ].map(([titulo, detalle], i) => (
+              <li key={titulo} className='flex gap-3'>
+                <span className='flex size-7 shrink-0 items-center justify-center rounded-full border bg-card font-heading text-xs font-semibold text-foreground tabular-nums'>
+                  {i + 1}
+                </span>
+                <div>
+                  <p className='text-sm font-medium text-foreground'>{titulo}</p>
+                  <p className='text-sm text-muted-foreground'>{detalle}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </SheetContent>
     </Sheet>

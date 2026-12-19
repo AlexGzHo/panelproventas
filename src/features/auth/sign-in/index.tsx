@@ -1,12 +1,4 @@
 import { useSearch } from '@tanstack/react-router'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import { AuthLayout } from '../auth-layout'
 import { UserAuthForm } from './components/user-auth-form'
 
@@ -16,24 +8,18 @@ export function SignIn() {
 
   return (
     <AuthLayout>
-      <Card className='w-full max-w-sm sm:w-[400px] border shadow-xs'>
-        <CardHeader className='space-y-1 pb-4'>
-          <CardTitle className='font-heading text-xl font-bold tracking-tight'>
-            Iniciar sesión
-          </CardTitle>
-          <CardDescription className='text-xs text-muted-foreground'>
-            Ingresa tu correo y contraseña para acceder al panel.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <UserAuthForm redirectTo={redirect} />
-        </CardContent>
-        <CardFooter className='border-t pt-3'>
-          <p className='w-full text-center text-xs text-muted-foreground'>
-            Sistema exclusivo para el equipo de ventas.
-          </p>
-        </CardFooter>
-      </Card>
+      <div className='space-y-2'>
+        <h1 className='font-heading text-2xl font-bold tracking-[-0.02em]'>
+          Inicia sesión
+        </h1>
+        <p className='text-sm text-muted-foreground'>
+          Entra con el correo y la contraseña de tu equipo.
+        </p>
+      </div>
+      <UserAuthForm redirectTo={redirect} />
+      <p className='text-center text-xs text-muted-foreground lg:hidden'>
+        Acceso solo para el equipo de ventas
+      </p>
     </AuthLayout>
   )
 }

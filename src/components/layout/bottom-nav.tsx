@@ -64,14 +64,14 @@ export function BottomNav() {
             onClick={openNuevaVenta}
             aria-label='Registrar nueva venta'
             className={cn(
-              'flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg',
+              'flex size-13 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/25',
               'ring-4 ring-background transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
             )}
           >
             <Plus className='size-6 stroke-[2.5]' />
           </button>
-          <span className='mt-1 text-[10px] font-medium text-foreground'>
-            + Venta
+          <span className='mt-1 text-[11px] font-medium text-foreground'>
+            Nueva venta
           </span>
         </div>
 

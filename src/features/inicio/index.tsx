@@ -1,14 +1,18 @@
 import { Link } from '@tanstack/react-router'
 import {
-  TrendingUp,
-  Receipt,
-  PiggyBank,
   AlertTriangle,
-  Plus,
   BookOpen,
-  Calendar,
-  Layers,
+  CalendarClock,
+  LineChart,
+  PiggyBank,
+  Plus,
+  Receipt,
+  Sparkles,
+  type LucideIcon,
 } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { formatoMoneda } from '@/lib/formato'
+import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -17,191 +21,189 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
-import { formatoMoneda } from '@/lib/formato'
+import { EmptyState } from '@/components/empty-state'
+import { PageHeader } from '@/components/page-header'
+
+type Metrica = {
+  etiqueta: string
+  valor: string
+  detalle: string
+  icono: LucideIcon
+  alerta?: boolean
+}
 
 export function Inicio() {
   const { openNuevaVenta } = useNuevaVentaStore()
 
-  // Fecha actual en formato amigable para el header
-  const hoy = new Intl.DateTimeFormat('es-PE', {
+  const mes = new Intl.DateTimeFormat('es-PE', {
     timeZone: 'America/Lima',
     month: 'long',
     year: 'numeric',
   }).format(new Date())
+  const mesCapitalizado = mes.charAt(0).toUpperCase() + mes.slice(1)
 
-  const mesCapitalizado = hoy.charAt(0).toUpperCase() + hoy.slice(1)
+  // Valores en cero hasta conectar las vistas de ingresos (Fase 3).
+  const metricas: Metrica[] = [
+    {
+      etiqueta: 'Ventas del mes',
+      valor: '0',
+      detalle: 'Suscripciones registradas',
+      icono: Receipt,
+    },
+    {
+      etiqueta: 'Ganancia estimada',
+      valor: formatoMoneda(0),
+      detalle: 'Ingresos menos costos',
+      icono: PiggyBank,
+    },
+    {
+      etiqueta: 'Por vencer en 3 días',
+      valor: '0',
+      detalle: 'Cuentas para renovar',
+      icono: AlertTriangle,
+      alerta: true,
+    },
+  ]
 
   return (
-    <div className='flex flex-col gap-6'>
-      {/* Encabezado */}
-      <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
-        <div>
-          <h1 className='text-2xl font-bold tracking-tight text-foreground'>
-            Inicio
-          </h1>
-          <p className='text-sm text-muted-foreground flex items-center gap-1.5 mt-0.5'>
-            <Calendar className='size-3.5' />
-            <span>Resumen de ventas y suscripciones · {mesCapitalizado}</span>
-          </p>
+    <div className='flex flex-col gap-8'>
+      <PageHeader
+        title='Inicio'
+        description={`Resumen de ${mesCapitalizado.toLowerCase()}`}
+      />
+
+      {/* Resumen del mes: una sola pieza con la cifra principal y tres métricas de apoyo */}
+      <section
+        aria-labelledby='resumen-mes'
+        className='overflow-hidden rounded-xl border bg-card'
+      >
+        <div className='grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,2fr)]'>
+          <div className='relative flex flex-col justify-between gap-6 bg-primary-soft p-6 sm:p-8'>
+            <div className='flex items-center justify-between gap-3'>
+              <h2
+                id='resumen-mes'
+                className='text-sm font-medium text-primary-soft-foreground'
+              >
+                Ingresos de {mesCapitalizado.toLowerCase()}
+              </h2>
+              <span className='inline-flex items-center gap-1.5 rounded-full border border-primary/15 bg-card/70 px-2.5 py-1 text-xs font-medium text-primary-soft-foreground'>
+                <CalendarClock className='size-3.5' />
+                Mes en curso
+              </span>
+            </div>
+            <div>
+              <p className='font-heading text-5xl leading-none font-bold tracking-[-0.03em] text-foreground tabular-nums sm:text-6xl'>
+                {formatoMoneda(0)}
+              </p>
+              <p className='mt-3 text-sm text-muted-foreground'>
+                Sin ventas el mes anterior para comparar
+              </p>
+            </div>
+          </div>
+
+          <dl className='grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:border-s'>
+            {metricas.map((m) => (
+              <div key={m.etiqueta} className='flex flex-col gap-4 p-6'>
+                <dt className='flex items-center gap-2 text-sm text-muted-foreground'>
+                  <span
+                    className={cn(
+                      'flex size-7 items-center justify-center rounded-md',
+                      m.alerta
+                        ? 'bg-estado-por-vencer-bg text-estado-por-vencer'
+                        : 'bg-muted text-muted-foreground'
+                    )}
+                  >
+                    <m.icono className='size-3.5' />
+                  </span>
+                  {m.etiqueta}
+                </dt>
+                <dd className='mt-auto'>
+                  <span className='block font-heading text-3xl font-bold tracking-tight text-foreground tabular-nums'>
+                    {m.valor}
+                  </span>
+                  <span
+                    className={cn(
+                      'mt-1 block text-xs',
+                      m.alerta
+                        ? 'font-medium text-estado-por-vencer-text'
+                        : 'text-muted-foreground'
+                    )}
+                  >
+                    {m.detalle}
+                  </span>
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
-        <div className='flex items-center gap-2'>
-          <Button
-            onClick={openNuevaVenta}
-            className='gap-1.5 font-medium'
-          >
+      </section>
+
+      {/* Primer paso: invita a registrar la primera venta */}
+      <section className='flex flex-col items-start gap-5 rounded-xl border border-dashed bg-card/60 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8'>
+        <div className='flex items-start gap-4'>
+          <span className='flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground'>
+            <Sparkles className='size-5' />
+          </span>
+          <div className='space-y-1'>
+            <h2 className='font-heading text-lg font-semibold tracking-tight'>
+              Registra tu primera venta del mes
+            </h2>
+            <p className='max-w-xl text-sm text-muted-foreground'>
+              Elige el cliente y el producto. El precio, el costo y la fecha de
+              vencimiento se completan solos desde el catálogo.
+            </p>
+          </div>
+        </div>
+        <div className='flex w-full flex-wrap gap-2.5 sm:w-auto sm:flex-nowrap'>
+          <Button variant='outline' asChild className='gap-2'>
+            <Link to='/catalogo'>
+              <BookOpen className='size-4' />
+              Revisar catálogo
+            </Link>
+          </Button>
+          <Button onClick={openNuevaVenta} className='gap-2'>
             <Plus className='size-4' />
-            <span>Nueva venta</span>
-            <kbd className='hidden sm:inline-flex h-5 items-center rounded border border-primary-foreground/30 bg-primary-foreground/15 px-1.5 font-mono text-[10px] text-primary-foreground'>
-              N
-            </kbd>
+            Registrar venta
           </Button>
         </div>
-      </div>
+      </section>
 
-      {/* 4 Tarjetas KPI del mes en curso - Interfaz neutra, cifras tabulares */}
-      <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-        {/* KPI 1: Ingresos */}
-        <Card className='shadow-none border'>
-          <CardHeader className='flex flex-row items-center justify-between pb-2'>
-            <CardTitle className='text-xs font-medium text-muted-foreground uppercase tracking-wider'>
-              Ingresos del mes
-            </CardTitle>
-            <div className='size-8 rounded-md bg-muted flex items-center justify-center text-muted-foreground'>
-              <TrendingUp className='size-4' />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className='text-2xl font-bold tracking-tight tabular-nums'>
-              {formatoMoneda(0)}
-            </div>
-            <p className='text-xs text-muted-foreground mt-1'>
-              Sin ventas el mes anterior
-            </p>
-          </CardContent>
-        </Card>
-
-        {/* KPI 2: Ventas */}
-        <Card className='shadow-none border'>
-          <CardHeader className='flex flex-row items-center justify-between pb-2'>
-            <CardTitle className='text-xs font-medium text-muted-foreground uppercase tracking-wider'>
-              Ventas del mes
-            </CardTitle>
-            <div className='size-8 rounded-md bg-muted flex items-center justify-center text-muted-foreground'>
-              <Receipt className='size-4' />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className='text-2xl font-bold tracking-tight tabular-nums'>
-              0
-            </div>
-            <p className='text-xs text-muted-foreground mt-1'>
-              Suscripciones registradas
-            </p>
-          </CardContent>
-        </Card>
-
-        {/* KPI 3: Ganancia */}
-        <Card className='shadow-none border'>
-          <CardHeader className='flex flex-row items-center justify-between pb-2'>
-            <CardTitle className='text-xs font-medium text-muted-foreground uppercase tracking-wider'>
-              Ganancia estimada
-            </CardTitle>
-            <div className='size-8 rounded-md bg-muted flex items-center justify-center text-muted-foreground'>
-              <PiggyBank className='size-4' />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className='text-2xl font-bold tracking-tight tabular-nums'>
-              {formatoMoneda(0)}
-            </div>
-            <p className='text-xs text-muted-foreground mt-1'>
-              Ingresos menos costos
-            </p>
-          </CardContent>
-        </Card>
-
-        {/* KPI 4: Por vencer (color semántico reservado estrictamente al estado con ícono y texto) */}
-        <Card className='shadow-none border'>
-          <CardHeader className='flex flex-row items-center justify-between pb-2'>
-            <CardTitle className='text-xs font-medium text-muted-foreground uppercase tracking-wider'>
-              Por vencer (3 días)
-            </CardTitle>
-            <div className='size-8 rounded-md bg-estado-por-vencer-bg flex items-center justify-center text-estado-por-vencer'>
-              <AlertTriangle className='size-4' />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className='text-2xl font-bold tracking-tight tabular-nums text-foreground'>
-              0
-            </div>
-            <p className='text-xs text-estado-por-vencer-text font-medium mt-1 flex items-center gap-1'>
-              <span>Requieren renovación próxima</span>
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Estado vacío principal según docs/PRD.md 4.1 */}
-      <Card className='border-dashed shadow-none'>
-        <CardContent className='flex flex-col items-center justify-center py-12 px-4 text-center'>
-          <div className='size-12 rounded-full bg-muted text-muted-foreground flex items-center justify-center mb-4'>
-            <Layers className='size-6' />
-          </div>
-          <h2 className='text-lg font-semibold tracking-tight mb-1'>
-            Aún no hay ventas registradas este mes
-          </h2>
-          <p className='text-sm text-muted-foreground max-w-md mb-6'>
-            Comienza a registrar las suscripciones de tus clientes (Netflix,
-            ChatGPT, Spotify, etc.) para ver tus ingresos, ganancias y cuentas
-            por vencer en tiempo real.
-          </p>
-          <div className='flex flex-wrap items-center justify-center gap-3'>
-            <Button onClick={openNuevaVenta} className='gap-2'>
-              <Plus className='size-4' />
-              <span>Registrar primera venta</span>
-            </Button>
-            <Button variant='outline' asChild className='gap-2'>
-              <Link to='/catalogo'>
-                <BookOpen className='size-4' />
-                <span>Revisar catálogo</span>
-              </Link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Secciones complementarias de Inicio */}
-      <div className='grid grid-cols-1 lg:grid-cols-2 gap-6'>
-        <Card className='shadow-none border'>
-          <CardHeader>
-            <CardTitle className='text-base font-semibold'>
+      <div className='grid grid-cols-1 gap-6 lg:grid-cols-2'>
+        <Card className='gap-0 py-0 shadow-none'>
+          <CardHeader className='border-b px-6 py-5 [.border-b]:pb-5'>
+            <CardTitle className='font-heading text-base'>
               Vencimientos próximos
             </CardTitle>
             <CardDescription>
-              Cuentas por vencer en los próximos 3 días y vencidas recientes
+              Cuentas que vencen en los próximos 3 días y vencidas recientes
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className='py-8 text-center text-sm text-muted-foreground'>
-              No hay cuentas pendientes de renovación en este momento.
-            </div>
+          <CardContent className='px-6'>
+            <EmptyState
+              size='compact'
+              icon={CalendarClock}
+              title='Todo al día'
+              description='No hay cuentas por renovar en este momento.'
+            />
           </CardContent>
         </Card>
 
-        <Card className='shadow-none border'>
-          <CardHeader>
-            <CardTitle className='text-base font-semibold'>
-              Historial de ingresos mensuales
+        <Card className='gap-0 py-0 shadow-none'>
+          <CardHeader className='border-b px-6 py-5 [.border-b]:pb-5'>
+            <CardTitle className='font-heading text-base'>
+              Ingresos de los últimos 12 meses
             </CardTitle>
             <CardDescription>
-              Comparativa de ventas e ingresos de los últimos 12 meses
+              Ventas e ingresos mes a mes para comparar tu avance
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className='py-8 text-center text-sm text-muted-foreground'>
-              El gráfico de evolución mensual estará disponible al registrar ventas.
-            </div>
+          <CardContent className='px-6'>
+            <EmptyState
+              size='compact'
+              icon={LineChart}
+              title='Aún sin historial'
+              description='El gráfico aparece cuando registres ventas en al menos un mes.'
+            />
           </CardContent>
         </Card>
       </div>

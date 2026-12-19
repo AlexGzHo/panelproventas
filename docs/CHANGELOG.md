@@ -4,6 +4,20 @@ Registro de cambios y avances por cada fase del proyecto.
 
 ---
 
+## [Diseño] — Apariencia más ordenada y premium (2026-12-19)
+
+### Completado
+- Componentes comunes `PageHeader` y `EmptyState` para que todas las pantallas tengan el mismo encabezado y el mismo estado vacío.
+- Inicio: la cifra de ingresos del mes pasa a ser la pieza principal, con ventas, ganancia y cuentas por vencer en una sola franja; en celular ya no son cuatro tarjetas altas apiladas.
+- Se quitó el botón «Nueva venta» repetido en cada página y se corrigió el texto «+ + Nueva venta» de la cabecera. Queda un solo acceso global (cabecera en escritorio, barra inferior en celular, tecla N).
+- Monograma «PV» en lugar del ícono genérico de escudo; navegación activa con el color de acento.
+- Login, recuperar y crear contraseña con panel de marca en escritorio y formulario sin tarjeta.
+- Los textos internos tipo «se habilitará en la Fase 3» se reemplazaron por una etiqueta «Próximamente».
+- Nuevos tokens `--primary-soft` y `--primary-soft-foreground` (claro y oscuro).
+- Sin cambios en lógica, datos, rutas ni Supabase.
+
+---
+
 ## [Fase 2] — Supabase, autenticación, tipos y protección de rutas (2026-11-13)
 
 ### Completado

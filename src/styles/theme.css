@@ -14,6 +14,9 @@
   /* Acento: Índigo profundo (#3730A3) - Contraste 9.49:1 vs #F8FAFC */
   --primary: #3730a3;
   --primary-foreground: #ffffff;
+  /* Superficie suave del acento para la cifra principal (texto 8.6:1) */
+  --primary-soft: #eef0fb;
+  --primary-soft-foreground: #3730a3;
 
   /* Superficies neutras secundarias */
   --secondary: #f1f5f9;
@@ -81,6 +84,8 @@
   /* Acento modo oscuro: Índigo claro (#818CF8) - Contraste 6.43:1 vs #0B0F17 */
   --primary: #818cf8;
   --primary-foreground: #0b0f17;
+  --primary-soft: rgba(129, 140, 248, 0.1);
+  --primary-soft-foreground: #a5b4fc;
 
   /* Superficies secundarias */
   --secondary: #1e293b;
@@ -147,6 +152,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);

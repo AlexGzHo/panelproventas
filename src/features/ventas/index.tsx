@@ -1,4 +1,5 @@
-import { Plus, Receipt, SlidersHorizontal, Download } from 'lucide-react'
+import { Download, Plus, Receipt, SlidersHorizontal } from 'lucide-react'
+import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -7,70 +8,52 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
+import { EmptyState } from '@/components/empty-state'
+import { PageHeader } from '@/components/page-header'
 
 export function Ventas() {
   const { openNuevaVenta } = useNuevaVentaStore()
 
   return (
-    <div className='flex flex-col gap-6'>
-      <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
-        <div>
-          <h1 className='text-2xl font-bold tracking-tight text-foreground'>
-            Historial de ventas
-          </h1>
-          <p className='text-sm text-muted-foreground mt-0.5'>
-            Consulta, filtra y exporta las ventas y suscripciones registradas
-          </p>
-        </div>
-        <div className='flex items-center gap-2'>
+    <div className='flex flex-col gap-8'>
+      <PageHeader
+        title='Ventas'
+        description='Consulta, filtra y exporta las suscripciones que registraste.'
+        actions={
           <Button variant='outline' size='sm' disabled className='gap-1.5'>
             <Download className='size-3.5' />
-            <span>Exportar</span>
+            Exportar
           </Button>
-          <Button onClick={openNuevaVenta} className='gap-1.5 font-medium'>
-            <Plus className='size-4' />
-            <span>Nueva venta</span>
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
-      <Card>
-        <CardHeader className='pb-3 border-b'>
-          <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-3'>
-            <div>
-              <CardTitle className='text-base font-semibold'>
-                Listado de suscripciones
-              </CardTitle>
-              <CardDescription>
-                Filtra por periodo, plataforma, estado o cliente
-              </CardDescription>
-            </div>
-            <div className='flex items-center gap-2'>
-              <Button variant='outline' size='sm' disabled className='gap-1.5 text-xs'>
-                <SlidersHorizontal className='size-3' />
-                Filtros avanzados
-              </Button>
-            </div>
+      <Card className='gap-0 py-0 shadow-none'>
+        <CardHeader className='flex flex-col gap-3 border-b px-6 py-5 sm:flex-row sm:items-center sm:justify-between [.border-b]:pb-5'>
+          <div className='space-y-1'>
+            <CardTitle className='font-heading text-base'>
+              Historial de ventas
+            </CardTitle>
+            <CardDescription>
+              Filtra por periodo, plataforma, estado o cliente
+            </CardDescription>
           </div>
+          <Button variant='outline' size='sm' disabled className='gap-1.5'>
+            <SlidersHorizontal className='size-3.5' />
+            Filtros
+          </Button>
         </CardHeader>
-        <CardContent className='pt-6'>
-          <div className='flex flex-col items-center justify-center py-12 px-4 text-center'>
-            <div className='size-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground mb-3'>
-              <Receipt className='size-6' />
-            </div>
-            <h3 className='text-base font-semibold mb-1'>
-              No hay ventas registradas
-            </h3>
-            <p className='text-sm text-muted-foreground max-w-sm mb-5'>
-              Las suscripciones de streaming e IA que registres aparecerán en
-              esta tabla con su estado (vigente, por vencer, vencida o renovada).
-            </p>
-            <Button onClick={openNuevaVenta} className='gap-2 shadow-sm'>
-              <Plus className='size-4' />
-              Registrar primera venta
-            </Button>
-          </div>
+        <CardContent className='px-6'>
+          <EmptyState
+            icon={Receipt}
+            title='Todavía no hay ventas'
+            description='Cada suscripción que registres aparecerá aquí con su estado: vigente, por vencer, vencida o renovada.'
+            actions={
+              <Button onClick={openNuevaVenta} className='gap-2'>
+                <Plus className='size-4' />
+                Registrar venta
+              </Button>
+            }
+          />
         </CardContent>
       </Card>
     </div>

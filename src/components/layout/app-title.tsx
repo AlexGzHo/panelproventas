@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { ShieldCheck } from 'lucide-react'
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { BrandMark } from '@/components/brand/brand-mark'
 
 export function AppTitle() {
   const { setOpenMobile } = useSidebar()
@@ -19,15 +19,13 @@ export function AppTitle() {
           asChild
         >
           <Link to='/' onClick={() => setOpenMobile(false)}>
-            <div className='flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold shadow-sm'>
-              <ShieldCheck className='size-5' />
-            </div>
-            <div className='grid flex-1 text-start text-sm leading-tight'>
-              <span className='truncate font-bold tracking-tight text-foreground'>
-                PROVENTAS
+            <BrandMark />
+            <div className='grid flex-1 text-start leading-tight'>
+              <span className='truncate font-heading text-[15px] font-bold tracking-[-0.01em] text-foreground'>
+                Proventas
               </span>
-              <span className='truncate text-[11px] text-muted-foreground'>
-                Suscripciones & IA
+              <span className='truncate text-xs text-muted-foreground'>
+                Panel de suscripciones
               </span>
             </div>
           </Link>
