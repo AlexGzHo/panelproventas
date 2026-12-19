@@ -21,13 +21,16 @@ create extension if not exists supabase_vault with schema vault;
 -- ---------------------------------------------------------------------
 create table public.proveedores (
   id              bigint generated always as identity primary key,
-  nombre          text not null unique check (length(trim(nombre)) > 0),
+  nombre          text not null check (length(trim(nombre)) > 0),
   whatsapp        text,
   notas           text,
   activo          boolean not null default true,
   creado_en       timestamptz not null default now(),
   actualizado_en  timestamptz not null default now()
 );
+
+-- Un mismo proveedor no se repite aunque cambien mayúsculas o espacios
+create unique index proveedores_nombre_unico on public.proveedores (lower(trim(nombre)));
 
 create trigger proveedores_actualizado
   before update on public.proveedores
@@ -76,7 +79,8 @@ create table public.cuenta_perfiles (
   nombre       text not null check (length(trim(nombre)) > 0),
   pin_secreto  uuid,                 -- id en vault.secrets; nunca el valor
   creado_en    timestamptz not null default now(),
-  unique (cuenta_id, nombre)
+  unique (cuenta_id, nombre),
+  unique (id, cuenta_id)            -- permite exigir que el perfil sea de la cuenta de la venta
 );
 
 create index cuenta_perfiles_cuenta_idx on public.cuenta_perfiles (cuenta_id);
@@ -84,7 +88,12 @@ create index cuenta_perfiles_cuenta_idx on public.cuenta_perfiles (cuenta_id);
 -- Cada venta puede indicar qué cuenta y perfil se entregó
 alter table public.suscripciones
   add column cuenta_id        bigint references public.cuentas (id) on delete restrict,
-  add column cuenta_perfil_id bigint references public.cuenta_perfiles (id) on delete restrict;
+  add column cuenta_perfil_id bigint,
+  add constraint suscripciones_perfil_de_la_cuenta
+    foreign key (cuenta_perfil_id, cuenta_id)
+    references public.cuenta_perfiles (id, cuenta_id) on delete restrict,
+  add constraint suscripciones_perfil_requiere_cuenta
+    check (cuenta_perfil_id is null or cuenta_id is not null);
 
 create index suscripciones_cuenta_idx on public.suscripciones (cuenta_id) where cuenta_id is not null;
 
@@ -93,7 +102,7 @@ create table public.credenciales_lecturas (
   id          bigint generated always as identity primary key,
   cuenta_id   bigint not null references public.cuentas (id) on delete cascade,
   perfil_id   bigint references public.cuenta_perfiles (id) on delete set null,
-  leido_por   uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  leido_por   uuid default auth.uid() references auth.users (id) on delete set null,
   leido_en    timestamptz not null default now()
 );
 
@@ -187,9 +196,14 @@ begin
   end if;
 
   if v_proveedor_id is null and v_nombre_prov is not null then
-    insert into public.proveedores (nombre) values (v_nombre_prov)
-    on conflict (nombre) do update set nombre = excluded.nombre
-    returning id into v_proveedor_id;
+    select id into v_proveedor_id
+      from public.proveedores
+     where lower(trim(nombre)) = lower(v_nombre_prov);
+
+    if v_proveedor_id is null then
+      insert into public.proveedores (nombre) values (v_nombre_prov)
+      returning id into v_proveedor_id;
+    end if;
   end if;
 
   insert into public.cuentas (
@@ -355,7 +369,8 @@ create policy "miembros borran perfiles de cuenta" on public.cuenta_perfiles for
 create policy "admin lee registro de credenciales" on public.credenciales_lecturas for select to authenticated using ((select privado.es_admin()));
 
 -- ---------------------------------------------------------------------
--- 6. Datos de acceso de las plataformas del catálogo inicial
+-- 6. Datos de acceso de las plataformas ya creadas
+--    (en una base nueva, supabase/seed.sql los trae ya puestos)
 -- ---------------------------------------------------------------------
 update public.plataformas set campos_acceso = array['correo', 'contrasena', 'perfil', 'pin']
  where nombre in ('Netflix', 'Disney+', 'Max', 'Prime Video');

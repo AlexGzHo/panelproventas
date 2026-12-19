@@ -19,21 +19,21 @@ export type Database = {
           cuenta_id: number
           id: number
           leido_en: string
-          leido_por: string
+          leido_por: string | null
           perfil_id: number | null
         }
         Insert: {
           cuenta_id: number
           id?: never
           leido_en?: string
-          leido_por?: string
+          leido_por?: string | null
           perfil_id?: number | null
         }
         Update: {
           cuenta_id?: number
           id?: never
           leido_en?: string
-          leido_por?: string
+          leido_por?: string | null
           perfil_id?: number | null
         }
         Relationships: []

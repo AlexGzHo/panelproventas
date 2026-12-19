@@ -4,15 +4,15 @@
 -- Catálogo antes de empezar a vender.
 -- =====================================================================
 
-insert into public.plataformas (nombre, color) values
-  ('Netflix',         '#E50914'),
-  ('ChatGPT',         '#10A37F'),
-  ('Spotify',         '#1DB954'),
-  ('Disney+',         '#113CCF'),
-  ('Max',             '#002BE7'),
-  ('Prime Video',     '#00A8E1'),
-  ('YouTube Premium', '#FF0000'),
-  ('Canva',           '#00C4CC')
+insert into public.plataformas (nombre, color, campos_acceso) values
+  ('Netflix',         '#E50914', array['correo', 'contrasena', 'perfil', 'pin']),
+  ('ChatGPT',         '#10A37F', array['correo', 'contrasena']),
+  ('Spotify',         '#1DB954', array['correo', 'contrasena']),
+  ('Disney+',         '#113CCF', array['correo', 'contrasena', 'perfil', 'pin']),
+  ('Max',             '#002BE7', array['correo', 'contrasena', 'perfil', 'pin']),
+  ('Prime Video',     '#00A8E1', array['correo', 'contrasena', 'perfil', 'pin']),
+  ('YouTube Premium', '#FF0000', array['correo', 'contrasena']),
+  ('Canva',           '#00C4CC', array['correo', 'contrasena'])
 on conflict (nombre) do nothing;
 
 insert into public.productos (plataforma_id, nombre, tipo_cuenta, duracion_meses, precio_venta, costo)
