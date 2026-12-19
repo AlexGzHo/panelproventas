@@ -53,6 +53,7 @@ describe('useAuthStore', () => {
       id: 'usr-1',
       nombre: 'Administradora',
       rol: 'admin',
+      activo: true,
       creado_en: '2026-11-11T00:00:00Z',
     }
 
@@ -67,7 +68,13 @@ describe('useAuthStore', () => {
     useAuthStore.setState({
       session: { user: { id: 'usr-1' } } as unknown as Session,
       user: { id: 'usr-1' } as unknown as User,
-      perfil: { id: 'usr-1', nombre: 'Admin', rol: 'admin', creado_en: '' },
+      perfil: {
+        id: 'usr-1',
+        nombre: 'Admin',
+        rol: 'admin',
+        activo: true,
+        creado_en: '',
+      },
     })
 
     await useAuthStore.getState().signOut()

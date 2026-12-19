@@ -35,5 +35,5 @@ on conflict (plataforma_id, nombre) do nothing;
 
 -- Después de invitar a tu usuario desde Supabase (Authentication > Users),
 -- conviértelo en administrador (cambia el correo):
--- update public.perfiles set rol = 'admin'
+-- update public.perfiles set rol = 'admin', activo = true
 -- where id = (select id from auth.users where email = 'tu-correo@ejemplo.com');

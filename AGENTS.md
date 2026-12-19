@@ -53,7 +53,8 @@ Base de interfaz: `satnaing/shadcn-admin` (MIT). Se reutilizan layout, sidebar, 
 - RLS activo en todas las tablas. Las políticas usan `(select privado.es_miembro())`. No desactives RLS para "probar".
 - Las ventas **no se borran**: se anulan con motivo. No existe política DELETE en `suscripciones`; no la crees.
 - Lee desde las vistas `v_suscripciones`, `v_ingresos_mensuales` y `v_ingresos_plataforma_mes`. No recalcules ingresos en el cliente.
-- Al insertar una venta envía solo lo que el usuario cambió; el trigger completa `precio_venta`, `costo` y `fecha_fin` desde el catálogo.
+- Al insertar una venta envía solo lo que el usuario cambió; el trigger completa `precio_venta`, `costo` y `fecha_fin` desde el catálogo. Tipa el insert con `NuevaVenta` de `src/types/ventas.ts`, no con el tipo generado.
+- Un usuario es miembro solo si su fila en `perfiles` tiene `activo = true`. Los usuarios nuevos entran inactivos hasta que un admin los activa.
 - Tipos TypeScript generados con `npx supabase gen types typescript` en `src/types/database.ts`. Prohibido `any`.
 - PostgREST devuelve como máximo 1000 filas por petición: paginar con `.range()` en tablas y en exportación.
 

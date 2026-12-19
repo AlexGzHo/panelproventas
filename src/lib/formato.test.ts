@@ -27,6 +27,11 @@ describe('formatoMoneda', () => {
 })
 
 describe('formatoFecha', () => {
+  it('muestra fechas sin hora sin correrlas un día', () => {
+    expect(formatoFecha('2026-12-19')).toBe('19/12/2026')
+    expect(formatoFecha('2027-01-01')).toBe('01/01/2027')
+  })
+
   it('formatea fechas en string ISO con zona horaria America/Lima en dd/mm/aaaa', () => {
     // 2026-11-11T12:00:00Z -> en America/Lima (UTC-5) es 11/11/2026
     const fechaISO = '2026-11-11T12:00:00Z'

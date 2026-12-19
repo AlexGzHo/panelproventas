@@ -44,9 +44,10 @@ Instala: `supabase-postgres-best-practices`, `supabase`, `vercel-react-best-prac
    (Alternativa con CLI: `npx supabase link` y `npx supabase db push`.)
 4. **Authentication → Users → Invite user** con tu correo. Luego, en SQL Editor:
    ```sql
-   update public.perfiles set rol = 'admin'
+   update public.perfiles set rol = 'admin', activo = true
    where id = (select id from auth.users where email = 'TU-CORREO');
    ```
+   Cada usuario nuevo entra **inactivo** y no ve nada hasta que lo actives con `update public.perfiles set activo = true where id = …`.
 5. **Project Settings → API**: copia la URL y la clave pública (anon / publishable) a `.env.local` usando `.env.example` como modelo. **Nunca** uses la clave `service_role` en el frontend.
 
 ### 4. (Opcional) Conectar el MCP de Supabase a Antigravity

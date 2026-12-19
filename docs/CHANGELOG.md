@@ -4,6 +4,23 @@ Registro de cambios y avances por cada fase del proyecto.
 
 ---
 
+## [Correcciones] — Revisión del backend (2026-12-19)
+
+### Completado
+- Migración `20261219000100_correcciones_acceso_y_ventas.sql`:
+  - `perfiles.activo`: un usuario creado en Auth entra inactivo y no ve nada hasta que un admin lo activa. Los perfiles que ya existían quedan activos. `es_miembro()` y `es_admin()` lo exigen.
+  - Cambiar el producto de una venta recalcula precio, costo y fecha de fin (salvo lo que se cambie a mano en la misma edición); cambiar la fecha de inicio recalcula la fecha de fin.
+- Pantalla `/sin-acceso` y guardia de rutas: con sesión pero sin perfil activo, se explica por qué no ve datos en vez de mostrar pantallas vacías.
+- `formatoFecha` ya no muestra un día antes las fechas AAAA-MM-DD.
+- Tipo `NuevaVenta` (`src/types/ventas.ts`) para insertar ventas sin precio, costo ni fecha de fin, que completa el trigger.
+- Rama de cuentas: el perfil de una venta debe pertenecer a su cuenta; proveedores sin duplicados por mayúsculas o espacios; `seed.sql` trae los datos de acceso de cada plataforma; el registro de lecturas se conserva si se borra un usuario.
+- Probado en PostgreSQL 16 local: usuario nuevo sin acceso, usuario existente con acceso, recálculo al cambiar producto o fecha, y las pruebas de cuentas.
+
+### Antes de aplicar en Supabase
+- Hacer respaldo. Después de aplicar, revisar en `perfiles` que cada persona del equipo tenga `activo = true`.
+
+---
+
 ## [Cuentas] — Cuentas de proveedores con datos de acceso por plataforma (2026-12-19)
 
 ### Completado

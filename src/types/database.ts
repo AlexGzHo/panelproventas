@@ -154,18 +154,21 @@ export type Database = {
       }
       perfiles: {
         Row: {
+          activo: boolean
           creado_en: string
           id: string
           nombre: string
           rol: string
         }
         Insert: {
+          activo?: boolean
           creado_en?: string
           id: string
           nombre?: string
           rol?: string
         }
         Update: {
+          activo?: boolean
           creado_en?: string
           id?: string
           nombre?: string
