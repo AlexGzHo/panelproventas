@@ -1,15 +1,18 @@
 -- =====================================================================
 -- PANEL PROVENTAS — Pasar los datos de la app anterior (PRO VENTAS GC)
 --
--- Se ejecuta UNA SOLA VEZ en el SQL Editor del proyecto NUEVO, después de
--- aplicar todas las migraciones y de importar los CSV de la app anterior
--- como tablas temporales (ver docs/MIGRACION_DATOS.md):
+-- Se ejecuta UNA SOLA VEZ en el SQL Editor, después de aplicar todas las
+-- migraciones de PANEL PROVENTAS. Funciona de dos maneras:
 --
---   antes_subscriptions          (obligatoria)
---   antes_subscription_renewals  (opcional: historial de renovaciones)
---   antes_clients                (opcional)
---   antes_products               (opcional)
---   antes_providers              (opcional)
+--   A) En el MISMO proyecto de la app anterior (recomendado si quieres
+--      conservarlo): lee directo de subscriptions, subscription_renewals,
+--      clients, products y providers. No cambia esas tablas, así que la app
+--      anterior sigue funcionando.
+--   B) En un proyecto NUEVO: lee de tablas importadas desde CSV con los
+--      nombres antes_subscriptions, antes_subscription_renewals,
+--      antes_clients, antes_products y antes_providers.
+--
+-- Ver docs/MIGRACION_DATOS.md.
 --
 -- Qué hace:
 --   * Plataformas: una por cada servicio distinto (sin duplicar por
@@ -21,30 +24,65 @@
 --   * Ventas: cada periodo vendido es una venta. Con historial de
 --     renovaciones, cada renovación es una venta enlazada a la anterior.
 --     Montos en USDT se pasan a soles con el tipo de cambio guardado.
+--   * Perfiles del panel para los usuarios que ya existen en Auth, todos
+--     inactivos: activa los tuyos al final.
 --
 -- Todo corre en una transacción: si algo falla, no se guarda nada.
--- No borra las tablas antes_*: bórralas tú cuando revises el resultado,
--- porque antes_subscriptions tiene contraseñas sin cifrar.
 -- =====================================================================
 
 begin;
 
--- Tablas opcionales vacías para que el script funcione sin ellas
-create table if not exists public.antes_subscription_renewals (
-  id text, subscription_id text, type text, previous_expiry_date text,
-  new_expiry_date text, period_value text, period_unit text, sale_price text,
-  sale_currency text, sale_exchange_rate text, cost text, cost_currency text,
-  cost_exchange_rate text, created_at text, sale_amount_pen text,
-  cost_amount_pen text, start_date text
-);
-create table if not exists public.antes_clients (id text, name text, phone text, notes text);
-create table if not exists public.antes_products (
-  id text, name text, sale_price text, currency text, default_period_value text,
-  default_period_unit text, default_cost text, provider_id text
-);
-create table if not exists public.antes_providers (
-  id text, name text, website text, whatsapp text, telegram text, notes text
-);
+-- Origen de los datos: vistas temporales src_* con las columnas que usa el
+-- script. Una columna que no exista llega vacía; una tabla que no exista,
+-- sin filas.
+do $origen$
+declare
+  t      record;
+  v_tab  text;
+  v_cols text;
+  v_sel  text;
+begin
+  for t in
+    select * from (values
+      ('subscriptions', array['id','client_name','phone','service','username_email','password','profile','pin',
+        'access_url','sale_price','cost','provider','start_date','expiry_date','provider_expiry_date','notes',
+        'created_at','sale_price_currency','cost_currency','sale_price_exchange_rate','cost_exchange_rate',
+        'archived_at','client_id','product_id','provider_id']),
+      ('subscription_renewals', array['id','subscription_id','type','previous_expiry_date','new_expiry_date',
+        'period_value','period_unit','sale_price','sale_currency','sale_exchange_rate','cost','cost_currency',
+        'cost_exchange_rate','created_at','sale_amount_pen','cost_amount_pen','start_date']),
+      ('clients',   array['id','name','phone','notes']),
+      ('products',  array['id','name','sale_price','currency','default_period_value','default_period_unit',
+        'default_cost','provider_id']),
+      ('providers', array['id','name','website','whatsapp','telegram','notes'])
+    ) as x(nombre, columnas)
+  loop
+    -- Manera A (mismo proyecto) si existe la tabla original; si no, manera B (CSV)
+    v_tab := case
+      when to_regclass('public.' || t.nombre) is not null then t.nombre
+      when to_regclass('public.antes_' || t.nombre) is not null then 'antes_' || t.nombre
+    end;
+
+    select string_agg(
+             case when exists (
+               select 1 from information_schema.columns
+               where table_schema = 'public' and table_name = v_tab and column_name = c
+             ) then format('%I::text as %I', c, c)
+             else format('null::text as %I', c) end, ', ')
+      into v_sel
+      from unnest(t.columnas) c;
+
+    if v_tab is null then
+      if t.nombre = 'subscriptions' then
+        raise exception 'No encuentro ni subscriptions ni antes_subscriptions. Ejecuta el script en el proyecto de la app anterior, o importa primero el CSV como antes_subscriptions.';
+      end if;
+      execute format('create temp view src_%s as select %s where false', t.nombre, v_sel);
+    else
+      execute format('create temp view src_%s as select %s from public.%I', t.nombre, v_sel, v_tab);
+    end if;
+  end loop;
+end
+$origen$;
 
 do $migracion$
 declare
@@ -54,9 +92,6 @@ declare
   v_inicio    date;
   v_fin       date;
 begin
-  if to_regclass('public.antes_subscriptions') is null then
-    raise exception 'Falta la tabla antes_subscriptions. Importa primero el CSV de subscriptions con ese nombre.';
-  end if;
   if exists (select 1 from public.suscripciones) or exists (select 1 from public.cuentas) then
     raise exception 'El proyecto nuevo ya tiene ventas o cuentas. Este script es para pasar los datos una sola vez, a una base sin ventas.';
   end if;
@@ -73,7 +108,7 @@ begin
          lower(nullif(default_period_unit::text, ''))    as unidad,
          nullif(default_cost::text, '')::numeric         as costo,
          nullif(provider_id::text, '')                   as provider_id
-  from public.antes_products;
+  from src_products;
 
   create temp table m_sub on commit drop as
   select s.id::text                                               as old_id,
@@ -105,7 +140,7 @@ begin
          null::bigint as cliente_id,    null::bigint as proveedor_id,
          null::bigint as cuenta_id,     null::bigint as perfil_id,
          null::text   as plataforma_nombre
-  from public.antes_subscriptions s;
+  from src_subscriptions s;
 
   update m_sub s
      set plataforma_nombre = coalesce(
@@ -132,7 +167,13 @@ begin
                        then round(ren.cost::text::numeric * ren.cost_exchange_rate::text::numeric, 2)
                        else nullif(ren.cost::text, '')::numeric end, 0)       as costo,
          coalesce(nullif(ren.created_at::text, '')::timestamptz, now())       as creado
-  from public.antes_subscription_renewals ren;
+  from src_subscription_renewals ren;
+
+  -- Perfiles del panel para usuarios de Auth que aún no tienen (inactivos)
+  insert into public.perfiles (id, nombre, activo)
+  select u.id, coalesce(u.raw_user_meta_data ->> 'nombre', split_part(u.email, '@', 1)), false
+  from auth.users u
+  on conflict (id) do nothing;
 
   -- -------------------------------------------------------------------
   -- 1. Plataformas (sin duplicar por mayúsculas) y sus datos de acceso
@@ -184,7 +225,7 @@ begin
            nullif(trim(p.notes::text), ''),
            'Web: '      || nullif(trim(p.website::text), ''),
            'Telegram: ' || nullif(trim(p.telegram::text), '')), '')
-  from public.antes_providers p
+  from src_providers p
   where nullif(trim(p.name::text), '') is not null
     and not exists (select 1 from public.proveedores x where lower(trim(x.nombre)) = lower(trim(p.name::text)));
 
@@ -195,7 +236,7 @@ begin
     and not exists (select 1 from public.proveedores x where lower(trim(x.nombre)) = lower(proveedor_texto));
 
   update m_sub s set proveedor_id = x.id
-    from public.antes_providers p
+    from src_providers p
     join public.proveedores x on lower(trim(x.nombre)) = lower(trim(p.name::text))
    where p.id::text = s.provider_id;
   update m_sub s set proveedor_id = x.id
@@ -211,7 +252,7 @@ begin
     select c.id::text as old_id, trim(c.name::text) as nombre,
            nullif(trim(c.phone::text), '') as telefono,
            nullif(trim(c.notes::text), '') as notas
-    from public.antes_clients c
+    from src_clients c
     where nullif(trim(c.name::text), '') is not null
   loop
     insert into public.clientes (nombre, telefono, notas, creado_por)
@@ -424,15 +465,15 @@ end
 $migracion$;
 
 -- Resumen para comparar con la app anterior
-select 'Ventas originales (app anterior)'  as dato, count(*)::text as valor from public.antes_subscriptions
-union all select 'Renovaciones registradas (app anterior)', count(*)::text from public.antes_subscription_renewals where type::text = 'renewal'
+select 'Ventas originales (app anterior)'  as dato, count(*)::text as valor from src_subscriptions
+union all select 'Renovaciones registradas (app anterior)', count(*)::text from src_subscription_renewals where type::text = 'renewal'
 union all select 'Ventas creadas', count(*)::text from public.suscripciones
 union all select 'Clientes creados', count(*)::text from public.clientes
 union all select 'Cuentas creadas', count(*)::text from public.cuentas
 union all select 'Perfiles creados', count(*)::text from public.cuenta_perfiles
 union all select 'Ingresos totales (S/)', coalesce(sum(precio_venta), 0)::text from public.suscripciones
 union all select 'Montos en USDT sin tipo de cambio (revisar)', count(*)::text
-  from public.antes_subscriptions
+  from src_subscriptions
   where (upper(coalesce(sale_price_currency::text, 'PEN')) = 'USDT' and nullif(sale_price_exchange_rate::text, '') is null)
      or (upper(coalesce(cost_currency::text, 'PEN')) = 'USDT' and nullif(cost_exchange_rate::text, '') is null);
 
