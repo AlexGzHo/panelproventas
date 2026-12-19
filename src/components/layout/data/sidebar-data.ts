@@ -4,6 +4,7 @@ import {
   Users,
   Layers,
   BarChart3,
+  KeyRound,
   ShieldCheck,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
@@ -34,6 +35,11 @@ export const sidebarData: SidebarData = {
           title: 'Ventas',
           url: '/ventas',
           icon: Receipt,
+        },
+        {
+          title: 'Cuentas',
+          url: '/cuentas',
+          icon: KeyRound,
         },
         {
           title: 'Clientes',

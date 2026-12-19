@@ -14,6 +14,111 @@ export type Database = {
   }
   public: {
     Tables: {
+      credenciales_lecturas: {
+        Row: {
+          cuenta_id: number
+          id: number
+          leido_en: string
+          leido_por: string
+          perfil_id: number | null
+        }
+        Insert: {
+          cuenta_id: number
+          id?: never
+          leido_en?: string
+          leido_por?: string
+          perfil_id?: number | null
+        }
+        Update: {
+          cuenta_id?: number
+          id?: never
+          leido_en?: string
+          leido_por?: string
+          perfil_id?: number | null
+        }
+        Relationships: []
+      }
+      cuenta_perfiles: {
+        Row: {
+          creado_en: string
+          cuenta_id: number
+          id: number
+          nombre: string
+          pin_secreto: string | null
+        }
+        Insert: {
+          cuenta_id: number
+          nombre: string
+        }
+        Update: {
+          nombre?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cuenta_perfiles_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cuentas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cuentas: {
+        Row: {
+          activo: boolean
+          actualizado_en: string
+          contrasena_secreto: string | null
+          correo: string | null
+          costo: number
+          creado_en: string
+          creado_por: string | null
+          enlace: string | null
+          fecha_vencimiento: string | null
+          id: number
+          notas: string | null
+          plataforma_id: number
+          proveedor_id: number | null
+          usuario: string | null
+        }
+        Insert: {
+          activo?: boolean
+          correo?: string | null
+          costo?: number
+          enlace?: string | null
+          fecha_vencimiento?: string | null
+          notas?: string | null
+          plataforma_id: number
+          proveedor_id?: number | null
+          usuario?: string | null
+        }
+        Update: {
+          activo?: boolean
+          correo?: string | null
+          costo?: number
+          enlace?: string | null
+          fecha_vencimiento?: string | null
+          notas?: string | null
+          plataforma_id?: number
+          proveedor_id?: number | null
+          usuario?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cuentas_plataforma_id_fkey"
+            columns: ["plataforma_id"]
+            isOneToOne: false
+            referencedRelation: "plataformas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cuentas_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "proveedores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clientes: {
         Row: {
           actualizado_en: string
@@ -71,6 +176,7 @@ export type Database = {
       plataformas: {
         Row: {
           activo: boolean
+          campos_acceso: string[]
           color: string | null
           creado_en: string
           id: number
@@ -78,6 +184,7 @@ export type Database = {
         }
         Insert: {
           activo?: boolean
+          campos_acceso?: string[]
           color?: string | null
           creado_en?: string
           id?: never
@@ -85,6 +192,7 @@ export type Database = {
         }
         Update: {
           activo?: boolean
+          campos_acceso?: string[]
           color?: string | null
           creado_en?: string
           id?: never
@@ -153,6 +261,36 @@ export type Database = {
           },
         ]
       }
+      proveedores: {
+        Row: {
+          activo: boolean
+          actualizado_en: string
+          creado_en: string
+          id: number
+          nombre: string
+          notas: string | null
+          whatsapp: string | null
+        }
+        Insert: {
+          activo?: boolean
+          actualizado_en?: string
+          creado_en?: string
+          id?: never
+          nombre: string
+          notas?: string | null
+          whatsapp?: string | null
+        }
+        Update: {
+          activo?: boolean
+          actualizado_en?: string
+          creado_en?: string
+          id?: never
+          nombre?: string
+          notas?: string | null
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
       suscripciones: {
         Row: {
           actualizado_en: string
@@ -161,6 +299,8 @@ export type Database = {
           anulada_motivo: string | null
           cliente_id: number
           costo: number
+          cuenta_id: number | null
+          cuenta_perfil_id: number | null
           creado_en: string
           creado_por: string | null
           fecha_fin: string
@@ -181,6 +321,8 @@ export type Database = {
           cliente_id: number
           costo: number
           creado_en?: string
+          cuenta_id?: number | null
+          cuenta_perfil_id?: number | null
           creado_por?: string | null
           fecha_fin: string
           fecha_inicio?: string
@@ -200,6 +342,8 @@ export type Database = {
           cliente_id?: number
           costo?: number
           creado_en?: string
+          cuenta_id?: number | null
+          cuenta_perfil_id?: number | null
           creado_por?: string | null
           fecha_fin?: string
           fecha_inicio?: string
@@ -331,7 +475,25 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      cambiar_contrasena_cuenta: {
+        Args: { p_cuenta_id: number; p_valor: string }
+        Returns: undefined
+      }
+      cambiar_pin_perfil: {
+        Args: { p_perfil_id: number; p_valor: string }
+        Returns: undefined
+      }
+      crear_cuenta: {
+        Args: { p: Json }
+        Returns: number
+      }
+      ver_credenciales: {
+        Args: { p_cuenta_id: number; p_perfil_id?: number }
+        Returns: {
+          contrasena: string | null
+          pin: string | null
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

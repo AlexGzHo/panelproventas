@@ -33,9 +33,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label='Navegación móvil'
-      className='fixed bottom-0 inset-x-0 z-40 border-t bg-background/95 backdrop-blur-md md:hidden safe-area-pb'
+      className='safe-area-pb fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur-md md:hidden'
     >
-      <div className='flex h-16 items-center justify-around px-2 relative'>
+      <div className='relative flex h-16 items-center justify-around px-2'>
         {/* Ítems izquierdos */}
         <Link
           to={navItems[0].to}
@@ -58,14 +58,14 @@ export function BottomNav() {
         </Link>
 
         {/* Botón central + Nueva venta */}
-        <div className='flex flex-1 flex-col items-center justify-center -mt-5'>
+        <div className='-mt-5 flex flex-1 flex-col items-center justify-center'>
           <button
             type='button'
             onClick={openNuevaVenta}
             aria-label='Registrar nueva venta'
             className={cn(
               'flex size-13 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/25',
-              'ring-4 ring-background transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+              'ring-4 ring-background transition-transform focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-95'
             )}
           >
             <Plus className='size-6 stroke-[2.5]' />

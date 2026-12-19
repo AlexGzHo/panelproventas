@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { PlusCircle, ShoppingBag } from 'lucide-react'
+import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
 import {
   Sheet,
   SheetContent,
@@ -7,7 +8,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
 
 export function NuevaVentaSheet() {
   const { isOpen, setIsOpen, openNuevaVenta } = useNuevaVentaStore()
@@ -43,9 +43,9 @@ export function NuevaVentaSheet() {
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetContent
         side='right'
-        className='w-full sm:max-w-md p-0 flex flex-col'
+        className='flex w-full flex-col p-0 sm:max-w-md'
       >
-        <SheetHeader className='p-6 border-b'>
+        <SheetHeader className='border-b p-6'>
           <div className='flex items-center gap-2'>
             <div className='flex size-9 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground'>
               <ShoppingBag className='size-4' />
@@ -73,14 +73,19 @@ export function NuevaVentaSheet() {
             {[
               ['Elige el cliente', 'Búscalo por nombre o créalo al momento.'],
               ['Elige el producto', 'Agrupado por plataforma, con su precio.'],
-              ['Confirma y guarda', 'Fechas y método de pago ya vienen listos.'],
+              [
+                'Confirma y guarda',
+                'Fechas y método de pago ya vienen listos.',
+              ],
             ].map(([titulo, detalle], i) => (
               <li key={titulo} className='flex gap-3'>
-                <span className='flex size-7 shrink-0 items-center justify-center rounded-full border bg-card font-heading text-xs font-semibold text-foreground tabular-nums'>
+                <span className='font-heading flex size-7 shrink-0 items-center justify-center rounded-full border bg-card text-xs font-semibold text-foreground tabular-nums'>
                   {i + 1}
                 </span>
                 <div>
-                  <p className='text-sm font-medium text-foreground'>{titulo}</p>
+                  <p className='text-sm font-medium text-foreground'>
+                    {titulo}
+                  </p>
                   <p className='text-sm text-muted-foreground'>{detalle}</p>
                 </div>
               </li>

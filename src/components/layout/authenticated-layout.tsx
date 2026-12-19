@@ -1,21 +1,21 @@
 import { Outlet } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
+import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
 import { getCookie } from '@/lib/cookies'
 import { cn } from '@/lib/utils'
 import { LayoutProvider } from '@/context/layout-provider'
 import { SearchProvider } from '@/context/search-provider'
+import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/layout/app-sidebar'
+import { BottomNav } from '@/components/layout/bottom-nav'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
 import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Button } from '@/components/ui/button'
+import { Search } from '@/components/search'
 import { SkipToMain } from '@/components/skip-to-main'
-import { BottomNav } from '@/components/layout/bottom-nav'
+import { ThemeSwitch } from '@/components/theme-switch'
 import { NuevaVentaSheet } from '@/features/ventas/components/nueva-venta-sheet'
-import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
 
 type AuthenticatedLayoutProps = {
   children?: React.ReactNode
@@ -38,7 +38,10 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
               'peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]'
             )}
           >
-            <Header fixed className='border-b bg-background/80 backdrop-blur-md'>
+            <Header
+              fixed
+              className='border-b bg-background/80 backdrop-blur-md'
+            >
               <Search className='me-auto' />
               <div className='flex items-center gap-2'>
                 <Button

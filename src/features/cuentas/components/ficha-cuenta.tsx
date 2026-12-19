@@ -1,0 +1,355 @@
+import { useState } from 'react'
+import { Copy, Eye, EyeOff, Loader2, UserRound } from 'lucide-react'
+import { toast } from 'sonner'
+import { formatoMoneda } from '@/lib/formato'
+import { extractErrorMessage } from '@/lib/handle-server-error'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { type Cuenta, verCredenciales } from '../api'
+import {
+  CAMPO_SECRETO,
+  ETIQUETA_CAMPO,
+  textoParaCopiar,
+  type CampoAcceso,
+  type ValoresAcceso,
+} from '../campos'
+import { diasHasta, fechaCorta } from '../fechas'
+
+type Secretos = {
+  contrasena?: string | null
+  pines: Record<number, string | null>
+}
+
+async function copiar(texto: string) {
+  await navigator.clipboard.writeText(texto)
+  toast.success('Copiado')
+}
+
+function Vencimiento({ fecha }: { fecha: string | null }) {
+  if (!fecha) {
+    return (
+      <span className='text-xs text-muted-foreground'>
+        Sin fecha con el proveedor
+      </span>
+    )
+  }
+  const dias = diasHasta(fecha)
+  const estado = dias < 0 ? 'vencida' : dias <= 3 ? 'por-vencer' : 'vigente'
+  const texto =
+    dias < 0
+      ? `Venció hace ${Math.abs(dias)} ${Math.abs(dias) === 1 ? 'día' : 'días'}`
+      : dias === 0
+        ? 'Vence hoy'
+        : `Vence en ${dias} ${dias === 1 ? 'día' : 'días'}`
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
+        estado === 'vencida' && 'bg-estado-vencida-bg text-estado-vencida-text',
+        estado === 'por-vencer' &&
+          'bg-estado-por-vencer-bg text-estado-por-vencer-text',
+        estado === 'vigente' && 'bg-estado-vigente-bg text-estado-vigente-text'
+      )}
+    >
+      {texto}
+      <span className='font-normal opacity-80'>· {fechaCorta(fecha)}</span>
+    </span>
+  )
+}
+
+type FilaProps = {
+  campo: CampoAcceso
+  valor: string | null | undefined
+  /** El dato existe pero aún no se ha leído (secreto oculto). */
+  oculto?: boolean
+  cargando?: boolean
+  onVer?: () => void
+  onCopiar: () => void
+}
+
+function FilaDato({
+  campo,
+  valor,
+  oculto,
+  cargando,
+  onVer,
+  onCopiar,
+}: FilaProps) {
+  const vacio = !oculto && !valor
+  return (
+    <div className='flex min-h-11 items-center gap-3 border-t py-1.5 first:border-t-0'>
+      <dt className='w-28 shrink-0 text-xs text-muted-foreground'>
+        {ETIQUETA_CAMPO[campo]}
+      </dt>
+      <dd
+        className={cn(
+          'min-w-0 flex-1 truncate text-sm',
+          vacio
+            ? 'text-muted-foreground italic'
+            : 'font-medium text-foreground',
+          CAMPO_SECRETO[campo] && !vacio && 'font-mono tracking-wide'
+        )}
+      >
+        {vacio ? 'No tiene' : oculto ? '••••••••' : valor}
+      </dd>
+      {!vacio && (
+        <div className='flex shrink-0 items-center'>
+          {onVer && (
+            <Button
+              variant='ghost'
+              size='icon'
+              className='size-9'
+              onClick={onVer}
+              disabled={cargando}
+              aria-label={
+                oculto
+                  ? `Ver ${ETIQUETA_CAMPO[campo].toLowerCase()}`
+                  : `Ocultar ${ETIQUETA_CAMPO[campo].toLowerCase()}`
+              }
+            >
+              {cargando ? (
+                <Loader2 className='size-4 animate-spin' />
+              ) : oculto ? (
+                <Eye className='size-4' />
+              ) : (
+                <EyeOff className='size-4' />
+              )}
+            </Button>
+          )}
+          <Button
+            variant='ghost'
+            size='icon'
+            className='size-9'
+            onClick={onCopiar}
+            disabled={cargando}
+            aria-label={`Copiar ${ETIQUETA_CAMPO[campo].toLowerCase()}`}
+          >
+            <Copy className='size-4' />
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function FichaCuenta({ cuenta }: { cuenta: Cuenta }) {
+  const campos = cuenta.plataforma.campos
+  const camposCuenta = campos.filter((c) => c !== 'perfil' && c !== 'pin')
+  const usaPerfiles = campos.includes('perfil')
+  const usaPin = campos.includes('pin')
+
+  const [secretos, setSecretos] = useState<Secretos>({ pines: {} })
+  const [visibles, setVisibles] = useState<Record<string, boolean>>({})
+  const [cargando, setCargando] = useState<string | null>(null)
+
+  /** Lee los secretos de la cuenta (y del perfil, si se indica) una sola vez. */
+  async function obtener(perfilId?: number): Promise<Secretos> {
+    const yaTieneCuenta = 'contrasena' in secretos
+    const yaTienePerfil = perfilId === undefined || perfilId in secretos.pines
+    if (yaTieneCuenta && yaTienePerfil) return secretos
+
+    const leido = await verCredenciales(cuenta.id, perfilId)
+    const nuevo: Secretos = {
+      contrasena: leido.contrasena,
+      pines:
+        perfilId === undefined
+          ? secretos.pines
+          : { ...secretos.pines, [perfilId]: leido.pin },
+    }
+    setSecretos(nuevo)
+    return nuevo
+  }
+
+  async function conSecretos<T>(clave: string, accion: () => Promise<T>) {
+    setCargando(clave)
+    try {
+      return await accion()
+    } catch (error) {
+      toast.error(extractErrorMessage(error))
+    } finally {
+      setCargando(null)
+    }
+  }
+
+  function valoresBase(s: Secretos): ValoresAcceso {
+    return {
+      correo: cuenta.correo,
+      usuario: cuenta.usuario,
+      enlace: cuenta.enlace,
+      contrasena: s.contrasena ?? null,
+    }
+  }
+
+  function alternar(clave: string, perfilId?: number) {
+    if (visibles[clave]) {
+      setVisibles((v) => ({ ...v, [clave]: false }))
+      return
+    }
+    void conSecretos(clave, async () => {
+      await obtener(perfilId)
+      setVisibles((v) => ({ ...v, [clave]: true }))
+    })
+  }
+
+  function copiarCampo(campo: CampoAcceso, clave: string, perfilId?: number) {
+    void conSecretos(clave, async () => {
+      const s = CAMPO_SECRETO[campo] ? await obtener(perfilId) : secretos
+      const valor =
+        campo === 'pin' && perfilId !== undefined
+          ? s.pines[perfilId]
+          : valoresBase(s)[campo]
+      if (valor) await copiar(valor)
+    })
+  }
+
+  function copiarTodo(perfil?: { id: number; nombre: string }) {
+    const clave = perfil ? `todo-${perfil.id}` : 'todo'
+    void conSecretos(clave, async () => {
+      const necesitaSecretos =
+        cuenta.tieneContrasena ||
+        (perfil !== undefined &&
+          cuenta.perfiles.some((p) => p.id === perfil.id && p.tienePin))
+      const s = necesitaSecretos ? await obtener(perfil?.id) : secretos
+      const texto = textoParaCopiar(campos, {
+        ...valoresBase(s),
+        perfil: perfil?.nombre ?? null,
+        pin: perfil ? (s.pines[perfil.id] ?? null) : null,
+      })
+      await copiar(texto)
+    })
+  }
+
+  return (
+    <article className='flex flex-col rounded-xl border bg-card'>
+      <header className='flex flex-wrap items-start justify-between gap-3 p-5 pb-4'>
+        <div className='flex min-w-0 items-center gap-3'>
+          <span
+            aria-hidden='true'
+            className='size-9 shrink-0 rounded-lg border'
+            style={{ backgroundColor: cuenta.plataforma.color ?? undefined }}
+          />
+          <div className='min-w-0'>
+            <h3 className='font-heading truncate text-base font-semibold tracking-tight'>
+              {cuenta.plataforma.nombre}
+            </h3>
+            <p className='truncate text-xs text-muted-foreground'>
+              {cuenta.proveedor ? cuenta.proveedor.nombre : 'Sin proveedor'} ·
+              costo {formatoMoneda(cuenta.costo)}
+            </p>
+          </div>
+        </div>
+        <Vencimiento fecha={cuenta.fechaVencimiento} />
+      </header>
+
+      <dl className='px-5'>
+        {camposCuenta.map((campo) => {
+          const secreto = CAMPO_SECRETO[campo]
+          const existe = secreto ? cuenta.tieneContrasena : true
+          const valor = secreto
+            ? existe
+              ? (secretos.contrasena ?? null)
+              : null
+            : valoresBase(secretos)[campo]
+          return (
+            <FilaDato
+              key={campo}
+              campo={campo}
+              valor={valor}
+              oculto={secreto && existe && !visibles[campo]}
+              cargando={cargando === campo || cargando === `copiar-${campo}`}
+              onVer={secreto ? () => alternar(campo) : undefined}
+              onCopiar={() => copiarCampo(campo, `copiar-${campo}`)}
+            />
+          )
+        })}
+      </dl>
+
+      {usaPerfiles ? (
+        <section className='mt-3 border-t bg-muted/30 px-5 py-4'>
+          <h4 className='mb-2 text-xs font-medium text-muted-foreground'>
+            Perfiles ({cuenta.perfiles.length})
+          </h4>
+          {cuenta.perfiles.length === 0 ? (
+            <p className='text-sm text-muted-foreground'>
+              Esta cuenta aún no tiene perfiles.
+            </p>
+          ) : (
+            <ul className='space-y-2'>
+              {cuenta.perfiles.map((perfil) => {
+                const clavePin = `pin-${perfil.id}`
+                const pin = secretos.pines[perfil.id]
+                return (
+                  <li
+                    key={perfil.id}
+                    className='rounded-lg border bg-card px-3 py-1'
+                  >
+                    <div className='flex min-h-11 items-center gap-3'>
+                      <UserRound className='size-4 shrink-0 text-muted-foreground' />
+                      <span className='min-w-0 flex-1 truncate text-sm font-medium'>
+                        {perfil.nombre}
+                      </span>
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        className='h-9 gap-1.5'
+                        disabled={cargando === `todo-${perfil.id}`}
+                        onClick={() => copiarTodo(perfil)}
+                      >
+                        {cargando === `todo-${perfil.id}` ? (
+                          <Loader2 className='size-3.5 animate-spin' />
+                        ) : (
+                          <Copy className='size-3.5' />
+                        )}
+                        Copiar datos
+                      </Button>
+                    </div>
+                    {usaPin && (
+                      <dl>
+                        <FilaDato
+                          campo='pin'
+                          valor={perfil.tienePin ? (pin ?? null) : null}
+                          oculto={perfil.tienePin && !visibles[clavePin]}
+                          cargando={
+                            cargando === clavePin ||
+                            cargando === `copiar-${clavePin}`
+                          }
+                          onVer={() => alternar(clavePin, perfil.id)}
+                          onCopiar={() =>
+                            copiarCampo('pin', `copiar-${clavePin}`, perfil.id)
+                          }
+                        />
+                      </dl>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      ) : (
+        <footer className='mt-3 border-t px-5 py-4'>
+          <Button
+            variant='outline'
+            className='w-full gap-2 sm:w-auto'
+            disabled={cargando === 'todo'}
+            onClick={() => copiarTodo()}
+          >
+            {cargando === 'todo' ? (
+              <Loader2 className='size-4 animate-spin' />
+            ) : (
+              <Copy className='size-4' />
+            )}
+            Copiar todo
+          </Button>
+        </footer>
+      )}
+
+      {cuenta.notas && (
+        <p className='border-t px-5 py-3 text-xs text-muted-foreground'>
+          {cuenta.notas}
+        </p>
+      )}
+    </article>
+  )
+}

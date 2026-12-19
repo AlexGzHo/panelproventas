@@ -10,9 +10,9 @@ import {
   Sparkles,
   type LucideIcon,
 } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { formatoMoneda } from '@/lib/formato'
 import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
+import { formatoMoneda } from '@/lib/formato'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -118,7 +118,7 @@ export function Inicio() {
                   {m.etiqueta}
                 </dt>
                 <dd className='mt-auto'>
-                  <span className='block font-heading text-3xl font-bold tracking-tight text-foreground tabular-nums'>
+                  <span className='font-heading block text-3xl font-bold tracking-tight text-foreground tabular-nums'>
                     {m.valor}
                   </span>
                   <span

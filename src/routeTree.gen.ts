@@ -22,6 +22,7 @@ import { Route as authLoginRouteImport } from './routes/(auth)/login'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
 import { Route as AuthenticatedVentasIndexRouteImport } from './routes/_authenticated/ventas/index'
 import { Route as AuthenticatedReportesIndexRouteImport } from './routes/_authenticated/reportes/index'
+import { Route as AuthenticatedCuentasIndexRouteImport } from './routes/_authenticated/cuentas/index'
 import { Route as AuthenticatedClientesIndexRouteImport } from './routes/_authenticated/clientes/index'
 import { Route as AuthenticatedCatalogoIndexRouteImport } from './routes/_authenticated/catalogo/index'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
@@ -92,6 +93,12 @@ const AuthenticatedReportesIndexRoute =
     path: '/reportes/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedCuentasIndexRoute =
+  AuthenticatedCuentasIndexRouteImport.update({
+    id: '/cuentas/',
+    path: '/cuentas/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedClientesIndexRoute =
   AuthenticatedClientesIndexRouteImport.update({
     id: '/clientes/',
@@ -125,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/catalogo/': typeof AuthenticatedCatalogoIndexRoute
   '/clientes/': typeof AuthenticatedClientesIndexRoute
+  '/cuentas/': typeof AuthenticatedCuentasIndexRoute
   '/reportes/': typeof AuthenticatedReportesIndexRoute
   '/ventas/': typeof AuthenticatedVentasIndexRoute
 }
@@ -142,6 +150,7 @@ export interface FileRoutesByTo {
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/catalogo': typeof AuthenticatedCatalogoIndexRoute
   '/clientes': typeof AuthenticatedClientesIndexRoute
+  '/cuentas': typeof AuthenticatedCuentasIndexRoute
   '/reportes': typeof AuthenticatedReportesIndexRoute
   '/ventas': typeof AuthenticatedVentasIndexRoute
 }
@@ -161,6 +170,7 @@ export interface FileRoutesById {
   '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/_authenticated/catalogo/': typeof AuthenticatedCatalogoIndexRoute
   '/_authenticated/clientes/': typeof AuthenticatedClientesIndexRoute
+  '/_authenticated/cuentas/': typeof AuthenticatedCuentasIndexRoute
   '/_authenticated/reportes/': typeof AuthenticatedReportesIndexRoute
   '/_authenticated/ventas/': typeof AuthenticatedVentasIndexRoute
 }
@@ -180,6 +190,7 @@ export interface FileRouteTypes {
     | '/errors/$error'
     | '/catalogo/'
     | '/clientes/'
+    | '/cuentas/'
     | '/reportes/'
     | '/ventas/'
   fileRoutesByTo: FileRoutesByTo
@@ -197,6 +208,7 @@ export interface FileRouteTypes {
     | '/errors/$error'
     | '/catalogo'
     | '/clientes'
+    | '/cuentas'
     | '/reportes'
     | '/ventas'
   id:
@@ -215,6 +227,7 @@ export interface FileRouteTypes {
     | '/_authenticated/errors/$error'
     | '/_authenticated/catalogo/'
     | '/_authenticated/clientes/'
+    | '/_authenticated/cuentas/'
     | '/_authenticated/reportes/'
     | '/_authenticated/ventas/'
   fileRoutesById: FileRoutesById
@@ -325,6 +338,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReportesIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/cuentas/': {
+      id: '/_authenticated/cuentas/'
+      path: '/cuentas'
+      fullPath: '/cuentas/'
+      preLoaderRoute: typeof AuthenticatedCuentasIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/clientes/': {
       id: '/_authenticated/clientes/'
       path: '/clientes'
@@ -354,6 +374,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
   AuthenticatedCatalogoIndexRoute: typeof AuthenticatedCatalogoIndexRoute
   AuthenticatedClientesIndexRoute: typeof AuthenticatedClientesIndexRoute
+  AuthenticatedCuentasIndexRoute: typeof AuthenticatedCuentasIndexRoute
   AuthenticatedReportesIndexRoute: typeof AuthenticatedReportesIndexRoute
   AuthenticatedVentasIndexRoute: typeof AuthenticatedVentasIndexRoute
 }
@@ -363,6 +384,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
   AuthenticatedCatalogoIndexRoute: AuthenticatedCatalogoIndexRoute,
   AuthenticatedClientesIndexRoute: AuthenticatedClientesIndexRoute,
+  AuthenticatedCuentasIndexRoute: AuthenticatedCuentasIndexRoute,
   AuthenticatedReportesIndexRoute: AuthenticatedReportesIndexRoute,
   AuthenticatedVentasIndexRoute: AuthenticatedVentasIndexRoute,
 }

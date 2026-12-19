@@ -21,7 +21,7 @@ export function AppTitle() {
           <Link to='/' onClick={() => setOpenMobile(false)}>
             <BrandMark />
             <div className='grid flex-1 text-start leading-tight'>
-              <span className='truncate font-heading text-[15px] font-bold tracking-[-0.01em] text-foreground'>
+              <span className='font-heading truncate text-[15px] font-bold tracking-[-0.01em] text-foreground'>
                 Proventas
               </span>
               <span className='truncate text-xs text-muted-foreground'>

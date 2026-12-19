@@ -9,7 +9,8 @@ export function ForgotPassword() {
           ¿Olvidaste tu contraseña?
         </h1>
         <p className='text-sm text-muted-foreground'>
-          Escribe tu correo registrado y te enviaremos un enlace para crear una nueva.
+          Escribe tu correo registrado y te enviaremos un enlace para crear una
+          nueva.
         </p>
       </div>
       <ForgotPasswordForm />
