@@ -4,6 +4,22 @@ Registro de cambios y avances por cada fase del proyecto.
 
 ---
 
+## [Cuentas] — Cuentas de proveedores con datos de acceso por plataforma (2026-12-19)
+
+### Completado
+- Migración `20261219000000_cuentas_y_credenciales.sql`: tablas `proveedores`, `cuentas`, `cuenta_perfiles` y `credenciales_lecturas`; columna `plataformas.campos_acceso`; `suscripciones.cuenta_id` y `cuenta_perfil_id`.
+- Contraseñas y PIN cifrados con Supabase Vault. Las tablas guardan solo el id del secreto; el cliente no puede escribirlo (permisos por columna). Funciones: `crear_cuenta`, `cambiar_contrasena_cuenta`, `cambiar_pin_perfil` y `ver_credenciales` (registra cada lectura; el registro lo ve solo admin).
+- Pantalla **Cuentas**: ficha que muestra y copia solo los datos que usa la plataforma y que estén llenos («No tiene» en lugar de botones vacíos); «Copiar datos» por perfil o «Copiar todo»; formulario de nueva cuenta con campos según la plataforma, perfiles y proveedor nuevo o existente.
+- Probado en PostgreSQL 16 local con un sustituto de Vault: crear, leer, cambiar y borrar secretos; bloqueo a no miembros; rechazo de escritura directa del id del secreto; limpieza del secreto al borrar la cuenta.
+- Pruebas unitarias de `campos.ts` y `fechas.ts` (6 de 6, en Node).
+
+### Falta
+- Aplicar la migración en Supabase (con respaldo antes) y regenerar `src/types/database.ts` con la CLI.
+- Editar y borrar cuentas desde la interfaz; elegir cuenta y perfil al registrar una venta.
+- Recordatorios por WhatsApp (primero botón con enlace, luego API oficial).
+
+---
+
 ## [Diseño] — Apariencia más ordenada y premium (2026-12-19)
 
 ### Completado

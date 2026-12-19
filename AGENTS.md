@@ -86,6 +86,6 @@ Nunca se "arregla" un bloqueo desactivando seguridad, borrando validaciones o si
 
 ## 8. Prohibido
 - Agregar dependencias sin justificar en una línea por qué no basta lo que ya existe.
-- Guardar contraseñas o credenciales de las cuentas vendidas (fuera de alcance por seguridad).
+- Guardar contraseñas o PIN de las cuentas en texto plano. Desde el 2026-12-19 (decisión de la dueña) se guardan cifrados en Supabase Vault y solo se leen con `ver_credenciales`, que registra cada lectura. Nunca agregues columnas con el valor ni lo pongas en logs, URLs o caché persistente.
 - Pantallas o funciones que no estén en `docs/PRD.md` sin consultarlo antes.
 - Textos de relleno tipo "Lorem ipsum" o métricas inventadas en la interfaz final.
