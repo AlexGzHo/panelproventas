@@ -53,9 +53,9 @@ export function Cuentas() {
       )}
 
       {cuentas.isLoading ? (
-        <div className='grid gap-5 lg:grid-cols-2'>
+        <div className='grid gap-6 md:grid-cols-2 2xl:grid-cols-3'>
           {[0, 1].map((i) => (
-            <Skeleton key={i} className='h-64 rounded-xl' />
+            <Skeleton key={i} className='h-72 rounded-xl' />
           ))}
         </div>
       ) : cuentas.isError ? (
@@ -95,7 +95,7 @@ export function Cuentas() {
           Ninguna cuenta coincide con «{busqueda}».
         </p>
       ) : (
-        <div className='grid items-start gap-5 lg:grid-cols-2'>
+        <div className='grid gap-6 md:grid-cols-2 2xl:grid-cols-3'>
           {filtradas.map((c) => (
             <FichaCuenta key={c.id} cuenta={c} />
           ))}
