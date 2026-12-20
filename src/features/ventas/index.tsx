@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Loader2,
   MessageCircle,
   MoreHorizontal,
   Plus,
@@ -12,9 +13,12 @@ import {
   RefreshCw,
   Search,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
-import { fechaCorta } from '@/lib/fechas'
+import { descargarCsv } from '@/lib/exportar'
+import { fechaCorta, hoyEnLima } from '@/lib/fechas'
 import { formatoMoneda } from '@/lib/formato'
+import { extractErrorMessage } from '@/lib/handle-server-error'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -42,6 +46,7 @@ import {
   ESTADOS,
   POR_PAGINA,
   useVentas,
+  ventasParaExportar,
   type FiltroEstado,
   type VentaFila,
 } from './api'
@@ -55,6 +60,55 @@ export function Ventas() {
   const [pagina, setPagina] = useState(0)
   const [anulando, setAnulando] = useState<VentaFila | null>(null)
   const busquedaDiferida = useDeferredValue(busqueda)
+  const [exportando, setExportando] = useState(false)
+
+  async function exportar() {
+    setExportando(true)
+    try {
+      const filas = await ventasParaExportar({
+        estado,
+        busqueda: busquedaDiferida,
+      })
+      descargarCsv(`ventas_${hoyEnLima()}`, filas, [
+        {
+          titulo: 'Fecha de venta',
+          valor: (v) => (v.fecha_venta ? fechaCorta(v.fecha_venta) : ''),
+        },
+        { titulo: 'Cliente', valor: (v) => v.cliente_nombre },
+        { titulo: 'Teléfono', valor: (v) => v.cliente_telefono },
+        { titulo: 'Plataforma', valor: (v) => v.plataforma_nombre },
+        { titulo: 'Producto', valor: (v) => v.producto_nombre },
+        {
+          titulo: 'Inicio',
+          valor: (v) => (v.fecha_inicio ? fechaCorta(v.fecha_inicio) : ''),
+        },
+        {
+          titulo: 'Vence',
+          valor: (v) => (v.fecha_fin ? fechaCorta(v.fecha_fin) : ''),
+        },
+        {
+          titulo: 'Estado',
+          valor: (v) =>
+            ({
+              vigente: 'Vigente',
+              por_vencer: 'Por vencer',
+              vencida: 'Vencida',
+              renovada: 'Renovada',
+              anulada: 'Anulada',
+            })[v.estado ?? ''] ?? v.estado,
+        },
+        { titulo: 'Precio (S/)', valor: (v) => v.precio_venta?.toFixed(2) },
+        { titulo: 'Costo (S/)', valor: (v) => v.costo?.toFixed(2) },
+        { titulo: 'Ganancia (S/)', valor: (v) => v.ganancia?.toFixed(2) },
+        { titulo: 'Pago', valor: (v) => v.metodo_pago },
+        { titulo: 'Motivo de anulación', valor: (v) => v.anulada_motivo },
+      ])
+    } catch (error) {
+      toast.error(extractErrorMessage(error))
+    } finally {
+      setExportando(false)
+    }
+  }
 
   const ventas = useVentas({ estado, busqueda: busquedaDiferida, pagina })
   const total = ventas.data?.total ?? 0
@@ -69,9 +123,19 @@ export function Ventas() {
         description='Cada suscripción que vendiste, con su estado y lo que falta hacer.'
         actions={
           <>
-            <Button variant='outline' size='sm' disabled className='gap-1.5'>
-              <Download className='size-3.5' />
-              Exportar
+            <Button
+              variant='outline'
+              size='sm'
+              className='gap-1.5'
+              disabled={exportando || total === 0}
+              onClick={() => void exportar()}
+            >
+              {exportando ? (
+                <Loader2 className='size-3.5 animate-spin' />
+              ) : (
+                <Download className='size-3.5' />
+              )}
+              Exportar CSV
             </Button>
           </>
         }

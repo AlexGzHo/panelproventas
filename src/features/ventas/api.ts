@@ -36,6 +36,26 @@ export function limpiarBusqueda(q: string) {
   return q.replace(/[%,()*\\]/g, ' ').trim()
 }
 
+/** Todas las ventas del filtro actual (sin paginar), para exportar. */
+export async function ventasParaExportar(filtros: {
+  estado: FiltroEstado
+  busqueda: string
+}) {
+  let consulta = supabase
+    .from('v_suscripciones')
+    .select('*')
+    .order('fecha_venta', { ascending: false })
+    .order('id', { ascending: false })
+    .range(0, 9999)
+  if (filtros.estado !== 'todas')
+    consulta = consulta.eq('estado', filtros.estado)
+  const q = limpiarBusqueda(filtros.busqueda)
+  if (q) consulta = consulta.ilike('cliente_nombre', `%${q}%`)
+  const { data, error } = await consulta
+  if (error) throw error
+  return data ?? []
+}
+
 export function useVentas(filtros: {
   estado: FiltroEstado
   busqueda: string
