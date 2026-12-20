@@ -5,9 +5,11 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  Pencil,
   UserRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { diasHasta, fechaCorta } from '@/lib/fechas'
 import { formatoMoneda } from '@/lib/formato'
 import { extractErrorMessage } from '@/lib/handle-server-error'
 import { cn } from '@/lib/utils'
@@ -20,7 +22,6 @@ import {
   type CampoAcceso,
   type ValoresAcceso,
 } from '../campos'
-import { diasHasta, fechaCorta } from '@/lib/fechas'
 
 type Secretos = {
   contrasena?: string | null
@@ -140,7 +141,13 @@ function FilaDato({
   )
 }
 
-export function FichaCuenta({ cuenta }: { cuenta: Cuenta }) {
+export function FichaCuenta({
+  cuenta,
+  onEditar,
+}: {
+  cuenta: Cuenta
+  onEditar: () => void
+}) {
   const campos = cuenta.plataforma.campos
   const camposCuenta = campos.filter((c) => c !== 'perfil' && c !== 'pin')
   const usaPerfiles = campos.includes('perfil')
@@ -229,7 +236,12 @@ export function FichaCuenta({ cuenta }: { cuenta: Cuenta }) {
   }
 
   return (
-    <article className='flex h-full flex-col rounded-xl border bg-card'>
+    <article
+      className={cn(
+        'flex h-full flex-col rounded-xl border bg-card',
+        !cuenta.activo && 'opacity-70'
+      )}
+    >
       <header className='flex flex-wrap items-start justify-between gap-3 p-5 pb-4'>
         <div className='flex min-w-0 items-center gap-3'>
           <span
@@ -247,7 +259,24 @@ export function FichaCuenta({ cuenta }: { cuenta: Cuenta }) {
             </p>
           </div>
         </div>
-        <Vencimiento fecha={cuenta.fechaVencimiento} />
+        <div className='flex items-center gap-1'>
+          {cuenta.activo ? (
+            <Vencimiento fecha={cuenta.fechaVencimiento} />
+          ) : (
+            <span className='rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground'>
+              Inactiva
+            </span>
+          )}
+          <Button
+            variant='ghost'
+            size='icon'
+            className='size-9'
+            onClick={onEditar}
+            aria-label={`Editar la cuenta de ${cuenta.plataforma.nombre}`}
+          >
+            <Pencil className='size-4' />
+          </Button>
+        </div>
       </header>
 
       <dl className='px-5'>
