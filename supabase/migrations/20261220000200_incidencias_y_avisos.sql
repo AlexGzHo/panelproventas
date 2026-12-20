@@ -333,6 +333,7 @@ begin
       join public.negocios n        on n.id = s.negocio_id
       join public.ajustes_negocio a on a.negocio_id = s.negocio_id
       join public.clientes c        on c.id = s.cliente_id
+      join public.productos p       on p.id = s.producto_id
      where not s.anulada
        and a.avisos_activos
        and c.archivado_en is null
@@ -341,6 +342,11 @@ begin
            in ('prueba', 'activo', 'por_vencer')
        and not exists (select 1 from public.suscripciones x
                         where x.renovacion_de = s.id and not x.anulada)
+       -- ni si el cliente ya tiene otra venta de la misma plataforma que vence después
+       and not exists (select 1 from public.suscripciones y
+                         join public.productos py on py.id = y.producto_id
+                        where y.cliente_id = s.cliente_id and y.id <> s.id and not y.anulada
+                          and y.fecha_fin > s.fecha_fin and py.plataforma_id = p.plataforma_id)
   ),
   destinos as (
     select k.*, 'vendedor'::text as destino from candidatos k where k.chat_vendedor is not null

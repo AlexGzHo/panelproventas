@@ -220,6 +220,7 @@ async function modoPrueba(autorizacion: string) {
   if (!ajustes.telegram_chat_id) return json({ error: 'Primero conecta tu Telegram.' }, 400)
 
   const { data: sus } = await db.rpc('mi_suscripcion')
+  if (sus?.[0]?.en_soporte) return json({ error: 'En modo soporte no se envían pruebas.' }, 403)
   const vendedor = ajustes.nombre_visible?.trim() || sus?.[0]?.negocio_nombre || ''
   const hoy = new Date(Date.now() - 5 * 3600_000)
   hoy.setUTCDate(hoy.getUTCDate() + 3)

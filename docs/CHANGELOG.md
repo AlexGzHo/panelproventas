@@ -4,6 +4,19 @@ Registro de cambios y avances por cada fase del proyecto.
 
 ---
 
+## [Multi-vendedor] — Negocios separados, suscripción, admin y avisos por Telegram (2026-12-20)
+
+### Completado
+- Migraciones `20261220000000` a `20261220000300`: negocios con RLS por negocio, suscripción (prueba de 7 días o 10 ventas, pagos con comprobante, solo lectura y bloqueo), admin sin negocio, plataformas comunes con logo, papelera de 30 días, historial sin secretos, acceso de soporte de solo lectura, incidencias con días extra, plantilla de avisos y registro de avisos enviados sin duplicados.
+- Edge Functions `telegram-webhook` y `enviar-avisos` (reintentos, ritmo de 1 mensaje por segundo por chat, aviso de la propia suscripción).
+- Pantallas: Mi suscripción, Admin (Negocios, Pagos por revisar, Plataformas comunes, Configuración), Mis avisos, Papelera, Incidencias, Ajustes (historial, contraseñas vistas, soporte) y Registro de vendedores.
+- Probado en PostgreSQL 16 local: aislamiento entre negocios, admin sin acceso a clientes ni contraseñas, prueba por ventas, solo lectura y bloqueo, aprobación de pagos, papelera, historial, soporte, incidencias y reclamo de avisos sin duplicados.
+
+### Antes de aplicar en Supabase
+- Seguir `docs/GUIA_PANEL_MULTIVENDEDOR.md`: primero en el proyecto de prueba, respaldo antes del real.
+
+---
+
 ## [Correcciones] — Revisión del backend (2026-12-19)
 
 ### Completado

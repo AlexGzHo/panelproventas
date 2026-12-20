@@ -903,8 +903,12 @@ revoke insert, update, delete on public.admin_acciones from authenticated;
 create policy "admin lee sus acciones" on public.admin_acciones
   for select to authenticated using ((select privado.es_admin()));
 
--- perfiles: el propio, y la admin ve todos
+-- perfiles: el propio, y la admin ve todos. Nadie cambia desde la app el
+-- negocio ni el rol de un usuario (así la admin no puede «entrar» a un
+-- negocio y ver sus contraseñas); eso solo se hace con los scripts SQL.
 drop policy if exists "admin gestiona perfiles" on public.perfiles;
+revoke insert, update, delete on public.perfiles from authenticated;
+grant update (nombre, activo) on public.perfiles to authenticated;
 create policy "admin gestiona perfiles" on public.perfiles
   for update to authenticated
   using ((select privado.es_admin())) with check ((select privado.es_admin()));
@@ -1045,44 +1049,3 @@ join public.productos   p  on p.id  = s.producto_id
 join public.plataformas pl on pl.id = p.plataforma_id
 where not s.anulada
 group by 1, 2, 3, 4, 8;
-
--- ---------------------------------------------------------------------
--- 15. Archivos: comprobantes (privado) y logos (público)
--- ---------------------------------------------------------------------
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values
-  ('comprobantes', 'comprobantes', false, 5242880,
-   array['image/png', 'image/jpeg', 'image/webp', 'application/pdf']),
-  ('logos', 'logos', true, 1048576,
-   array['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'])
-on conflict (id) do nothing;
-
--- comprobantes/<negocio_id>/archivo
-create policy "vendedor sube su comprobante" on storage.objects for insert to authenticated
-  with check (bucket_id = 'comprobantes'
-              and (storage.foldername(name))[1] = (select privado.mi_negocio())::text);
-create policy "vendedor ve su comprobante" on storage.objects for select to authenticated
-  using (bucket_id = 'comprobantes'
-         and ((storage.foldername(name))[1] = (select privado.mi_negocio())::text
-              or (select privado.es_admin())));
-
--- logos/comunes/… (admin) y logos/<negocio_id>/… (vendedor)
-create policy "admin sube logos comunes" on storage.objects for insert to authenticated
-  with check (bucket_id = 'logos' and (storage.foldername(name))[1] = 'comunes'
-              and (select privado.es_admin()));
-create policy "admin cambia logos comunes" on storage.objects for update to authenticated
-  using (bucket_id = 'logos' and (storage.foldername(name))[1] = 'comunes'
-         and (select privado.es_admin()));
-create policy "admin borra logos comunes" on storage.objects for delete to authenticated
-  using (bucket_id = 'logos' and (storage.foldername(name))[1] = 'comunes'
-         and (select privado.es_admin()));
-create policy "vendedor sube sus logos" on storage.objects for insert to authenticated
-  with check (bucket_id = 'logos'
-              and (storage.foldername(name))[1] = (select privado.mi_negocio())::text
-              and (select privado.puede_escribir()));
-create policy "vendedor cambia sus logos" on storage.objects for update to authenticated
-  using (bucket_id = 'logos'
-         and (storage.foldername(name))[1] = (select privado.mi_negocio())::text);
-create policy "vendedor borra sus logos" on storage.objects for delete to authenticated
-  using (bucket_id = 'logos'
-         and (storage.foldername(name))[1] = (select privado.mi_negocio())::text);

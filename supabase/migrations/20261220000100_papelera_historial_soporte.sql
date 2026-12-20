@@ -543,6 +543,13 @@ create policy "dueno lee historial" on public.historial for select to authentica
 create policy "dueno lee sus accesos de soporte" on public.accesos_soporte for select to authenticated
   using ((negocio_id = (select privado.mi_negocio()) and (select privado.es_dueno()))
          or (select privado.es_admin()));
+-- La admin en modo soporte no puede subir pagos por el vendedor
+drop policy if exists "subir mi pago" on public.pagos;
+create policy "subir mi pago" on public.pagos
+  for insert to authenticated
+  with check (negocio_id = (select privado.mi_negocio()) and estado = 'pendiente'
+              and (select privado.es_vendedor_del_negocio()));
+
 create policy "dueno lee visitas de soporte" on public.soporte_visitas for select to authenticated
   using ((negocio_id = (select privado.mi_negocio()) and (select privado.es_dueno()))
          or (select privado.es_admin()));
