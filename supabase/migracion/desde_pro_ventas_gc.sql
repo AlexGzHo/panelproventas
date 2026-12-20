@@ -1,4 +1,6 @@
 -- =====================================================================
+-- NOTA (2026-12-20): este script es para el esquema ANTERIOR a la fase 1 (un solo negocio).
+-- Ya se usó; no lo vuelvas a ejecutar después de aplicar las migraciones del 20261220.
 -- PANEL PROVENTAS — Pasar los datos de la app anterior (PRO VENTAS GC)
 --
 -- Se ejecuta UNA SOLA VEZ en el SQL Editor, después de aplicar todas las
