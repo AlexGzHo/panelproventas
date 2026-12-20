@@ -1,22 +1,53 @@
-import { Package, Plus, Tv } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { useState, type ReactNode } from 'react'
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+  AlertCircle,
+  MessageCircle,
+  Package,
+  Pencil,
+  Plus,
+  Truck,
+  Tv,
+} from 'lucide-react'
+import { formatoMoneda } from '@/lib/formato'
+import { cn } from '@/lib/utils'
+import { normalizarTelefono } from '@/lib/whatsapp'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
+import { ETIQUETA_CAMPO } from '@/features/cuentas/campos'
+import {
+  TIPOS_CUENTA,
+  usePlataformasCatalogo,
+  useProductosCatalogo,
+  useProveedoresCatalogo,
+  type PlataformaCatalogo,
+  type ProductoCatalogo,
+  type ProveedorCatalogo,
+} from './api'
+import { PlataformaDialog } from './components/plataforma-dialog'
+import { ProductoDialog } from './components/producto-dialog'
+import { ProveedorDialog } from './components/proveedor-dialog'
+
+type Editando<T> = { abierto: boolean; fila: T | null }
+const cerrado = { abierto: false, fila: null }
 
 export function Catalogo() {
+  const plataformas = usePlataformasCatalogo()
+  const productos = useProductosCatalogo()
+  const proveedores = useProveedoresCatalogo()
+  const [producto, setProducto] = useState<Editando<ProductoCatalogo>>(cerrado)
+  const [plataforma, setPlataforma] =
+    useState<Editando<PlataformaCatalogo>>(cerrado)
+  const [proveedor, setProveedor] =
+    useState<Editando<ProveedorCatalogo>>(cerrado)
+
   return (
     <div className='flex flex-col gap-8'>
       <PageHeader
         title='Catálogo'
-        description='Plataformas y productos con su precio, costo y margen.'
+        description='Lo que vendes, en qué plataformas y a quién le compras.'
       />
 
       <Tabs defaultValue='productos' className='w-full gap-4'>
@@ -29,62 +60,273 @@ export function Catalogo() {
             <Tv className='size-4' />
             Plataformas
           </TabsTrigger>
+          <TabsTrigger value='proveedores' className='gap-2'>
+            <Truck className='size-4' />
+            Proveedores
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value='productos'>
-          <Card className='gap-0 py-0 shadow-none'>
-            <CardHeader className='flex flex-col gap-3 border-b px-6 py-5 sm:flex-row sm:items-center sm:justify-between [.border-b]:pb-5'>
-              <div className='space-y-1'>
-                <CardTitle className='font-heading text-base'>
-                  Productos por plataforma
-                </CardTitle>
-                <CardDescription>
-                  Duración, precio sugerido, costo y margen
-                </CardDescription>
-              </div>
-              <Button size='sm' disabled className='gap-1.5'>
-                <Plus className='size-3.5' />
-                Nuevo producto
-              </Button>
-            </CardHeader>
-            <CardContent className='px-6'>
-              <EmptyState
-                icon={Package}
-                proximamente
-                title='Aún no hay productos'
-                description='Aquí configurarás productos como Netflix 1 mes o ChatGPT Plus, con su precio y costo, para registrar ventas más rápido.'
-              />
-            </CardContent>
-          </Card>
+          <Seccion
+            titulo='Productos'
+            descripcion='Precio, costo y lo que ganas en cada venta'
+            boton='Nuevo producto'
+            onNuevo={() => setProducto({ abierto: true, fila: null })}
+            consulta={productos}
+            vacio={{
+              icono: Package,
+              titulo: 'Aún no hay productos',
+              texto:
+                'Crea productos como Netflix 1 perfil 1 mes, con su precio y costo, para vender más rápido.',
+            }}
+          >
+            <ul className='divide-y'>
+              {productos.data?.map((p) => (
+                <Fila
+                  key={p.id}
+                  color={p.color}
+                  inactivo={!p.activo}
+                  titulo={`${p.plataforma} · ${p.nombre}`}
+                  detalle={`${TIPOS_CUENTA.find((t) => t.valor === p.tipoCuenta)?.etiqueta ?? p.tipoCuenta} · ${p.duracionMeses} ${p.duracionMeses === 1 ? 'mes' : 'meses'}`}
+                  derecha={
+                    <span className='text-right'>
+                      <span className='block text-sm font-medium tabular-nums'>
+                        {formatoMoneda(p.precio)}
+                      </span>
+                      <span
+                        className={cn(
+                          'block text-xs tabular-nums',
+                          p.precio - p.costo < 0
+                            ? 'text-estado-vencida-text'
+                            : 'text-muted-foreground'
+                        )}
+                      >
+                        ganas {formatoMoneda(p.precio - p.costo)}
+                      </span>
+                    </span>
+                  }
+                  onEditar={() => setProducto({ abierto: true, fila: p })}
+                />
+              ))}
+            </ul>
+          </Seccion>
         </TabsContent>
 
         <TabsContent value='plataformas'>
-          <Card className='gap-0 py-0 shadow-none'>
-            <CardHeader className='flex flex-col gap-3 border-b px-6 py-5 sm:flex-row sm:items-center sm:justify-between [.border-b]:pb-5'>
-              <div className='space-y-1'>
-                <CardTitle className='font-heading text-base'>
-                  Plataformas
-                </CardTitle>
-                <CardDescription>
-                  Servicios de streaming e IA con su color propio
-                </CardDescription>
-              </div>
-              <Button size='sm' disabled className='gap-1.5'>
-                <Plus className='size-3.5' />
-                Nueva plataforma
-              </Button>
-            </CardHeader>
-            <CardContent className='px-6'>
-              <EmptyState
-                icon={Tv}
-                proximamente
-                title='Aún no hay plataformas'
-                description='Aquí agregarás Netflix, Disney+, Spotify, ChatGPT o Claude, cada una con su color para reconocerla de un vistazo.'
-              />
-            </CardContent>
-          </Card>
+          <Seccion
+            titulo='Plataformas'
+            descripcion='Cada una pide solo los datos de acceso que marques'
+            boton='Nueva plataforma'
+            onNuevo={() => setPlataforma({ abierto: true, fila: null })}
+            consulta={plataformas}
+            vacio={{
+              icono: Tv,
+              titulo: 'Aún no hay plataformas',
+              texto:
+                'Agrega Netflix, Disney+, ChatGPT o la que vendas, con su color.',
+            }}
+          >
+            <ul className='divide-y'>
+              {plataformas.data?.map((p) => (
+                <Fila
+                  key={p.id}
+                  color={p.color}
+                  inactivo={!p.activo}
+                  titulo={p.nombre}
+                  etiquetaInactivo='Inactiva'
+                  detalle={p.campos.map((c) => ETIQUETA_CAMPO[c]).join(', ')}
+                  onEditar={() => setPlataforma({ abierto: true, fila: p })}
+                />
+              ))}
+            </ul>
+          </Seccion>
+        </TabsContent>
+
+        <TabsContent value='proveedores'>
+          <Seccion
+            titulo='Proveedores'
+            descripcion='Quienes te entregan las cuentas'
+            boton='Nuevo proveedor'
+            onNuevo={() => setProveedor({ abierto: true, fila: null })}
+            consulta={proveedores}
+            vacio={{
+              icono: Truck,
+              titulo: 'Aún no hay proveedores',
+              texto:
+                'También se crean solos cuando escribes uno nuevo al registrar una cuenta.',
+            }}
+          >
+            <ul className='divide-y'>
+              {proveedores.data?.map((p) => {
+                const numero = normalizarTelefono(p.whatsapp)
+                return (
+                  <Fila
+                    key={p.id}
+                    inactivo={!p.activo}
+                    titulo={p.nombre}
+                    detalle={`${p.cuentas} ${p.cuentas === 1 ? 'cuenta' : 'cuentas'}${p.whatsapp ? ` · ${p.whatsapp}` : ''}`}
+                    derecha={
+                      numero ? (
+                        <Button variant='ghost' size='icon' asChild>
+                          <a
+                            href={`https://wa.me/${numero}`}
+                            target='_blank'
+                            rel='noreferrer'
+                            aria-label={`Escribir a ${p.nombre} por WhatsApp`}
+                          >
+                            <MessageCircle className='size-4' />
+                          </a>
+                        </Button>
+                      ) : undefined
+                    }
+                    onEditar={() => setProveedor({ abierto: true, fila: p })}
+                  />
+                )
+              })}
+            </ul>
+          </Seccion>
         </TabsContent>
       </Tabs>
+
+      <ProductoDialog
+        abierto={producto.abierto}
+        producto={producto.fila}
+        plataformas={plataformas.data ?? []}
+        onOpenChange={(a) => !a && setProducto(cerrado)}
+      />
+      <PlataformaDialog
+        abierto={plataforma.abierto}
+        plataforma={plataforma.fila}
+        onOpenChange={(a) => !a && setPlataforma(cerrado)}
+      />
+      <ProveedorDialog
+        abierto={proveedor.abierto}
+        proveedor={proveedor.fila}
+        onOpenChange={(a) => !a && setProveedor(cerrado)}
+      />
     </div>
+  )
+}
+
+function Seccion({
+  titulo,
+  descripcion,
+  boton,
+  onNuevo,
+  consulta,
+  vacio,
+  children,
+}: {
+  titulo: string
+  descripcion: string
+  boton: string
+  onNuevo: () => void
+  consulta: {
+    isLoading: boolean
+    isError: boolean
+    data?: unknown[]
+    refetch: () => unknown
+  }
+  vacio: { icono: typeof Package; titulo: string; texto: string }
+  children: ReactNode
+}) {
+  return (
+    <section className='rounded-xl border bg-card'>
+      <header className='flex min-h-16 items-center justify-between gap-3 border-b px-4 py-4 sm:px-6'>
+        <div className='min-w-0'>
+          <h2 className='font-heading text-base font-semibold tracking-tight'>
+            {titulo}
+          </h2>
+          <p className='truncate text-xs text-muted-foreground'>
+            {descripcion}
+          </p>
+        </div>
+        <Button size='sm' onClick={onNuevo} className='shrink-0 gap-1.5'>
+          <Plus className='size-3.5' />
+          {boton}
+        </Button>
+      </header>
+      {consulta.isLoading ? (
+        <div className='space-y-3 p-6'>
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className='h-11 w-full' />
+          ))}
+        </div>
+      ) : consulta.isError ? (
+        <EmptyState
+          icon={AlertCircle}
+          title='No se pudo cargar'
+          description='Revisa tu conexión e inténtalo otra vez.'
+          actions={
+            <Button variant='outline' onClick={() => void consulta.refetch()}>
+              Reintentar
+            </Button>
+          }
+        />
+      ) : !consulta.data?.length ? (
+        <EmptyState
+          icon={vacio.icono}
+          title={vacio.titulo}
+          description={vacio.texto}
+        />
+      ) : (
+        children
+      )}
+    </section>
+  )
+}
+
+function Fila({
+  color,
+  inactivo,
+  etiquetaInactivo = 'Inactivo',
+  titulo,
+  detalle,
+  derecha,
+  onEditar,
+}: {
+  color?: string | null
+  inactivo: boolean
+  etiquetaInactivo?: string
+  titulo: string
+  detalle: string
+  derecha?: ReactNode
+  onEditar: () => void
+}) {
+  return (
+    <li
+      className={cn(
+        'flex min-h-14 items-center gap-3 px-4 py-2.5 sm:px-6',
+        inactivo && 'opacity-60'
+      )}
+    >
+      {color !== undefined && (
+        <span
+          aria-hidden
+          className='size-2.5 shrink-0 rounded-full bg-muted-foreground'
+          style={color ? { backgroundColor: color } : undefined}
+        />
+      )}
+      <div className='min-w-0 flex-1'>
+        <p className='truncate text-sm font-medium'>
+          {titulo}
+          {inactivo && (
+            <span className='ms-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground'>
+              {etiquetaInactivo}
+            </span>
+          )}
+        </p>
+        <p className='truncate text-xs text-muted-foreground'>{detalle}</p>
+      </div>
+      {derecha}
+      <Button
+        variant='ghost'
+        size='icon'
+        onClick={onEditar}
+        aria-label={`Editar ${titulo}`}
+      >
+        <Pencil className='size-4' />
+      </Button>
+    </li>
   )
 }
