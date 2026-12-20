@@ -1,98 +1,511 @@
-import { useEffect } from 'react'
-import { PlusCircle, ShoppingBag } from 'lucide-react'
-import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
+import { useEffect, useMemo } from 'react'
+import { z } from 'zod'
+import { useForm, useWatch } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Loader2, RefreshCw, ShoppingBag } from 'lucide-react'
+import { toast } from 'sonner'
+import {
+  useNuevaVentaStore,
+  type VentaInicial,
+} from '@/stores/nueva-venta-store'
+import { hoyEnLima, fechaCorta, sumarMeses } from '@/lib/fechas'
+import { formatoMoneda } from '@/lib/formato'
+import { extractErrorMessage } from '@/lib/handle-server-error'
+import { supabase } from '@/lib/supabase'
+import { Button } from '@/components/ui/button'
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   Sheet,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { Textarea } from '@/components/ui/textarea'
+import { useCuentas } from '@/features/cuentas/api'
+import {
+  METODOS_PAGO,
+  type ProductoVenta,
+  useCrearVenta,
+  useProductosActivos,
+} from '../api'
+import { ClientePicker, type ClienteElegido } from './cliente-picker'
+
+const SIN_CUENTA = 'ninguna'
+
+const esquema = z
+  .object({
+    cliente: z.custom<ClienteElegido | null>(),
+    producto_id: z.string().min(1, 'Elige el producto'),
+    precio: z
+      .string()
+      .trim()
+      .refine((v) => v !== '' && !isNaN(Number(v)) && Number(v) >= 0, {
+        message: 'Escribe un monto válido, por ejemplo 25 o 25.50',
+      }),
+    fecha_inicio: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha de inicio'),
+    metodo_pago: z.string(),
+    cuenta_id: z.string(),
+    perfil_id: z.string(),
+    notas: z.string().trim().max(500),
+  })
+  .superRefine((v, ctx) => {
+    if (!v.cliente) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['cliente'],
+        message: 'Elige o crea un cliente',
+      })
+    } else if (v.cliente.tipo === 'nuevo' && !v.cliente.nombre.trim()) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['cliente'],
+        message: 'Escribe el nombre del cliente',
+      })
+    }
+  })
+
+type Valores = z.infer<typeof esquema>
+
+function valoresIniciales(inicial: VentaInicial | null): Valores {
+  return {
+    cliente:
+      inicial?.clienteId && inicial.clienteNombre
+        ? {
+            tipo: 'existente',
+            id: inicial.clienteId,
+            nombre: inicial.clienteNombre,
+            telefono: inicial.clienteTelefono ?? null,
+          }
+        : null,
+    producto_id: inicial?.productoId ? String(inicial.productoId) : '',
+    precio: '',
+    fecha_inicio: inicial?.fechaInicio ?? hoyEnLima(),
+    metodo_pago: 'yape',
+    cuenta_id: SIN_CUENTA,
+    perfil_id: SIN_CUENTA,
+    notas: '',
+  }
+}
 
 export function NuevaVentaSheet() {
-  const { isOpen, setIsOpen, openNuevaVenta } = useNuevaVentaStore()
+  const { isOpen, setIsOpen, openNuevaVenta, closeNuevaVenta, inicial } =
+    useNuevaVentaStore()
 
-  // Atajo de teclado: pulsar 'n' o 'N' fuera de campos de texto abre el Sheet
+  // Atajo de teclado: pulsar 'n' fuera de campos de texto abre el formulario
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
-        event.key.toLowerCase() === 'n' &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey
-      ) {
-        const target = event.target as HTMLElement | null
-        const isEditable =
-          target?.tagName === 'INPUT' ||
-          target?.tagName === 'TEXTAREA' ||
-          target?.tagName === 'SELECT' ||
-          target?.isContentEditable
-
-        if (!isEditable) {
-          event.preventDefault()
-          openNuevaVenta()
-        }
+        event.key.toLowerCase() !== 'n' ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      )
+        return
+      const target = event.target as HTMLElement | null
+      const isEditable =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT' ||
+        target?.isContentEditable
+      if (!isEditable && !useNuevaVentaStore.getState().isOpen) {
+        event.preventDefault()
+        openNuevaVenta()
       }
     }
-
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [openNuevaVenta])
+
+  const esRenovacion = Boolean(inicial?.renovacionDe)
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetContent
         side='right'
-        className='flex w-full flex-col p-0 sm:max-w-md'
+        className='flex w-full flex-col gap-0 p-0 sm:max-w-md'
       >
         <SheetHeader className='border-b p-6'>
-          <div className='flex items-center gap-2'>
+          <div className='flex items-center gap-3'>
             <div className='flex size-9 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground'>
-              <ShoppingBag className='size-4' />
+              {esRenovacion ? (
+                <RefreshCw className='size-4' />
+              ) : (
+                <ShoppingBag className='size-4' />
+              )}
             </div>
             <div>
               <SheetTitle className='text-lg font-semibold'>
-                Nueva venta
+                {esRenovacion ? 'Renovar venta' : 'Nueva venta'}
               </SheetTitle>
               <SheetDescription className='text-xs'>
-                Cliente y producto: el resto se completa solo
+                {esRenovacion
+                  ? 'Empieza cuando termina la anterior, o hoy si ya venció'
+                  : 'Cliente y producto: lo demás ya viene listo'}
               </SheetDescription>
             </div>
           </div>
         </SheetHeader>
-
-        <div className='flex flex-1 flex-col gap-6 p-6'>
-          <div className='flex items-start gap-3 rounded-xl border bg-muted/40 p-4'>
-            <PlusCircle className='mt-0.5 size-4 shrink-0 text-muted-foreground' />
-            <p className='text-sm text-muted-foreground'>
-              El formulario de registro rápido estará disponible pronto. Así
-              funcionará:
-            </p>
-          </div>
-          <ol className='space-y-4'>
-            {[
-              ['Elige el cliente', 'Búscalo por nombre o créalo al momento.'],
-              ['Elige el producto', 'Agrupado por plataforma, con su precio.'],
-              [
-                'Confirma y guarda',
-                'Fechas y método de pago ya vienen listos.',
-              ],
-            ].map(([titulo, detalle], i) => (
-              <li key={titulo} className='flex gap-3'>
-                <span className='font-heading flex size-7 shrink-0 items-center justify-center rounded-full border bg-card text-xs font-semibold text-foreground tabular-nums'>
-                  {i + 1}
-                </span>
-                <div>
-                  <p className='text-sm font-medium text-foreground'>
-                    {titulo}
-                  </p>
-                  <p className='text-sm text-muted-foreground'>{detalle}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
+        {isOpen && (
+          <FormularioVenta inicial={inicial} onListo={closeNuevaVenta} />
+        )}
       </SheetContent>
     </Sheet>
+  )
+}
+
+function FormularioVenta({
+  inicial,
+  onListo,
+}: {
+  inicial: VentaInicial | null
+  onListo: () => void
+}) {
+  const productos = useProductosActivos()
+  const cuentas = useCuentas()
+  const crear = useCrearVenta()
+
+  const form = useForm<Valores>({
+    resolver: zodResolver(esquema),
+    defaultValues: valoresIniciales(inicial),
+  })
+
+  const [productoId, fechaInicio, cuentaId] = useWatch({
+    control: form.control,
+    name: ['producto_id', 'fecha_inicio', 'cuenta_id'],
+  })
+
+  const producto = productos.data?.find((p) => String(p.id) === productoId)
+
+  // Al elegir producto, el precio toma el del catálogo (se puede cambiar)
+  useEffect(() => {
+    if (producto) form.setValue('precio', String(producto.precio))
+  }, [producto, form])
+
+  // En una renovación, conserva la cuenta y el perfil de la venta anterior
+  useEffect(() => {
+    if (!inicial?.renovacionDe) return
+    let vigente = true
+    void supabase
+      .from('suscripciones')
+      .select('cuenta_id, cuenta_perfil_id')
+      .eq('id', inicial.renovacionDe)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!vigente || !data?.cuenta_id) return
+        form.setValue('cuenta_id', String(data.cuenta_id))
+        form.setValue(
+          'perfil_id',
+          data.cuenta_perfil_id ? String(data.cuenta_perfil_id) : SIN_CUENTA
+        )
+      })
+    return () => {
+      vigente = false
+    }
+  }, [inicial, form])
+
+  const listaProductos = productos.data
+  const grupos = useMemo(() => {
+    const mapa = new Map<string, ProductoVenta[]>()
+    for (const p of listaProductos ?? []) {
+      const lista = mapa.get(p.plataforma.nombre) ?? []
+      lista.push(p)
+      mapa.set(p.plataforma.nombre, lista)
+    }
+    return [...mapa.entries()]
+  }, [listaProductos])
+
+  const cuentasDeLaPlataforma = (cuentas.data ?? []).filter(
+    (c) => c.activo && producto && c.plataforma.id === producto.plataforma.id
+  )
+  const cuenta = cuentasDeLaPlataforma.find((c) => String(c.id) === cuentaId)
+  const fechaFin =
+    producto && /^\d{4}-\d{2}-\d{2}$/.test(fechaInicio)
+      ? sumarMeses(fechaInicio, producto.duracionMeses)
+      : null
+
+  async function guardar(v: Valores) {
+    if (!v.cliente || !producto) return
+    const precio = Number(v.precio)
+    try {
+      await crear.mutateAsync({
+        ...(v.cliente.tipo === 'existente'
+          ? { cliente_id: v.cliente.id }
+          : {
+              nuevo_cliente: {
+                nombre: v.cliente.nombre.trim(),
+                telefono: v.cliente.telefono.trim(),
+              },
+            }),
+        producto_id: producto.id,
+        fecha_inicio: v.fecha_inicio,
+        fecha_venta: hoyEnLima(),
+        metodo_pago: v.metodo_pago,
+        // Solo se envía si cambió: así la base usa el precio del catálogo
+        ...(precio !== producto.precio ? { precio_venta: precio } : {}),
+        cuenta_id: cuenta ? cuenta.id : null,
+        cuenta_perfil_id:
+          cuenta && v.perfil_id !== SIN_CUENTA ? Number(v.perfil_id) : null,
+        notas: v.notas || null,
+        renovacion_de: inicial?.renovacionDe ?? null,
+      })
+      toast.success(
+        inicial?.renovacionDe ? 'Renovación registrada' : 'Venta registrada'
+      )
+      onListo()
+    } catch (error) {
+      toast.error(extractErrorMessage(error))
+    }
+  }
+
+  return (
+    <Form {...form}>
+      <form
+        onSubmit={form.handleSubmit(guardar)}
+        className='flex min-h-0 flex-1 flex-col'
+        noValidate
+      >
+        <div className='flex-1 space-y-5 overflow-y-auto p-6'>
+          <FormField
+            control={form.control}
+            name='cliente'
+            render={({ field, fieldState }) => (
+              <FormItem>
+                <FormLabel>Cliente</FormLabel>
+                <ClientePicker
+                  valor={field.value}
+                  onChange={field.onChange}
+                  error={fieldState.error?.message}
+                />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name='producto_id'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Producto</FormLabel>
+                <Select
+                  value={field.value}
+                  onValueChange={(valor) => {
+                    field.onChange(valor)
+                    form.setValue('cuenta_id', SIN_CUENTA)
+                    form.setValue('perfil_id', SIN_CUENTA)
+                  }}
+                >
+                  <FormControl>
+                    <SelectTrigger className='w-full'>
+                      <SelectValue
+                        placeholder={
+                          productos.isLoading
+                            ? 'Cargando…'
+                            : 'Elige el producto'
+                        }
+                      />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {grupos.map(([plataforma, lista]) => (
+                      <SelectGroup key={plataforma}>
+                        <SelectLabel>{plataforma}</SelectLabel>
+                        {lista.map((p) => (
+                          <SelectItem key={p.id} value={String(p.id)}>
+                            {p.nombre} · {formatoMoneda(p.precio)}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {!productos.isLoading && grupos.length === 0 && (
+                  <FormDescription>
+                    Aún no hay productos activos en el catálogo.
+                  </FormDescription>
+                )}
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div className='grid grid-cols-2 gap-4'>
+            <FormField
+              control={form.control}
+              name='precio'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Precio (S/)</FormLabel>
+                  <FormControl>
+                    <Input
+                      inputMode='decimal'
+                      disabled={!producto}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='metodo_pago'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Pago</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger className='w-full'>
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {METODOS_PAGO.map((m) => (
+                        <SelectItem key={m.valor} value={m.valor}>
+                          {m.etiqueta}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <FormField
+            control={form.control}
+            name='fecha_inicio'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Empieza el</FormLabel>
+                <FormControl>
+                  <Input type='date' {...field} />
+                </FormControl>
+                <FormDescription>
+                  {fechaFin
+                    ? `Vence el ${fechaCorta(fechaFin)} (${producto?.duracionMeses} ${producto?.duracionMeses === 1 ? 'mes' : 'meses'})`
+                    : 'La fecha de vencimiento sale del producto'}
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {producto && (
+            <div className='grid grid-cols-2 gap-4'>
+              <FormField
+                control={form.control}
+                name='cuenta_id'
+                render={({ field }) => (
+                  <FormItem
+                    className={cuenta?.perfiles.length ? '' : 'col-span-2'}
+                  >
+                    <FormLabel>Cuenta</FormLabel>
+                    <Select
+                      value={field.value}
+                      onValueChange={(valor) => {
+                        field.onChange(valor)
+                        form.setValue('perfil_id', SIN_CUENTA)
+                      }}
+                    >
+                      <FormControl>
+                        <SelectTrigger className='w-full'>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value={SIN_CUENTA}>Sin asignar</SelectItem>
+                        {cuentasDeLaPlataforma.map((c) => (
+                          <SelectItem key={c.id} value={String(c.id)}>
+                            {c.correo ?? c.usuario ?? `Cuenta ${c.id}`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {cuentasDeLaPlataforma.length === 0 && (
+                      <FormDescription>
+                        No tienes cuentas de {producto.plataforma.nombre}{' '}
+                        todavía.
+                      </FormDescription>
+                    )}
+                  </FormItem>
+                )}
+              />
+              {cuenta && cuenta.perfiles.length > 0 && (
+                <FormField
+                  control={form.control}
+                  name='perfil_id'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Perfil</FormLabel>
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <FormControl>
+                          <SelectTrigger className='w-full'>
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value={SIN_CUENTA}>Sin perfil</SelectItem>
+                          {cuenta.perfiles.map((p) => (
+                            <SelectItem key={p.id} value={String(p.id)}>
+                              {p.nombre}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+              )}
+            </div>
+          )}
+
+          <FormField
+            control={form.control}
+            name='notas'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Notas</FormLabel>
+                <FormControl>
+                  <Textarea rows={2} placeholder='Opcional' {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
+        <SheetFooter className='border-t p-6'>
+          <Button type='submit' className='w-full' disabled={crear.isPending}>
+            {crear.isPending && <Loader2 className='size-4 animate-spin' />}
+            {inicial?.renovacionDe ? 'Registrar renovación' : 'Registrar venta'}
+          </Button>
+        </SheetFooter>
+      </form>
+    </Form>
   )
 }
