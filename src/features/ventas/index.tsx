@@ -13,9 +13,8 @@ import {
   Search,
 } from 'lucide-react'
 import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
-import { diasHasta, fechaCorta, hoyEnLima } from '@/lib/fechas'
+import { fechaCorta } from '@/lib/fechas'
 import { formatoMoneda } from '@/lib/formato'
-import { enlaceWhatsApp, mensajeRecordatorio } from '@/lib/whatsapp'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -38,6 +37,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
+import { RENOVABLES, useAccionesVenta } from './acciones'
 import {
   ESTADOS,
   POR_PAGINA,
@@ -47,8 +47,6 @@ import {
 } from './api'
 import { AnularVentaDialog } from './components/anular-venta-dialog'
 import { EstadoBadge } from './components/estado-badge'
-
-const RENOVABLES = new Set(['vigente', 'por_vencer', 'vencida'])
 
 export function Ventas() {
   const { openNuevaVenta } = useNuevaVentaStore()
@@ -187,40 +185,6 @@ export function Ventas() {
       />
     </div>
   )
-}
-
-function useAccionesVenta() {
-  const { abrirRenovacion } = useNuevaVentaStore()
-
-  function renovar(v: VentaFila) {
-    if (!v.id || !v.cliente_id || !v.producto_id) return
-    const hoy = hoyEnLima()
-    // Si aún no venció, la nueva empieza cuando termina la anterior
-    const fechaInicio = v.fecha_fin && v.fecha_fin > hoy ? v.fecha_fin : hoy
-    abrirRenovacion({
-      renovacionDe: v.id,
-      clienteId: v.cliente_id,
-      clienteNombre: v.cliente_nombre ?? undefined,
-      clienteTelefono: v.cliente_telefono,
-      productoId: v.producto_id,
-      fechaInicio,
-    })
-  }
-
-  function enlaceRecordatorio(v: VentaFila) {
-    if (!v.fecha_fin || !v.cliente_nombre) return null
-    return enlaceWhatsApp(
-      v.cliente_telefono,
-      mensajeRecordatorio({
-        cliente: v.cliente_nombre,
-        plataforma: v.plataforma_nombre ?? 'tu servicio',
-        fechaFin: fechaCorta(v.fecha_fin),
-        diasRestantes: v.dias_restantes ?? diasHasta(v.fecha_fin),
-      })
-    )
-  }
-
-  return { renovar, enlaceRecordatorio }
 }
 
 function MenuAcciones({
