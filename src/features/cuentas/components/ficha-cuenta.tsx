@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import {
   ChevronDown,
+  ArrowLeftRight,
   Copy,
+  MessageCircle,
+  Users,
   Eye,
   EyeOff,
   Loader2,
@@ -13,8 +16,9 @@ import { diasHasta, fechaCorta } from '@/lib/fechas'
 import { formatoMoneda } from '@/lib/formato'
 import { extractErrorMessage } from '@/lib/handle-server-error'
 import { cn } from '@/lib/utils'
+import { normalizarTelefono } from '@/lib/whatsapp'
 import { Button } from '@/components/ui/button'
-import { type Cuenta, verCredenciales } from '../api'
+import { type Cuenta, type UsoCuenta, verCredenciales } from '../api'
 import {
   CAMPO_SECRETO,
   ETIQUETA_CAMPO,
@@ -143,11 +147,17 @@ function FilaDato({
 
 export function FichaCuenta({
   cuenta,
+  usos,
   onEditar,
+  onCambiar,
 }: {
   cuenta: Cuenta
+  /** Clientes que hoy usan esta cuenta. */
+  usos: UsoCuenta[]
   onEditar: () => void
+  onCambiar: (uso: UsoCuenta) => void
 }) {
+  const [verUsos, setVerUsos] = useState(false)
   const campos = cuenta.plataforma.campos
   const camposCuenta = campos.filter((c) => c !== 'perfil' && c !== 'pin')
   const usaPerfiles = campos.includes('perfil')
@@ -218,8 +228,11 @@ export function FichaCuenta({
     })
   }
 
-  function copiarTodo(perfil?: { id: number; nombre: string }) {
-    const clave = perfil ? `todo-${perfil.id}` : 'todo'
+  function copiarTodo(
+    perfil?: { id: number; nombre: string },
+    claveCarga?: string
+  ) {
+    const clave = claveCarga ?? (perfil ? `todo-${perfil.id}` : 'todo')
     void conSecretos(clave, async () => {
       const necesitaSecretos =
         cuenta.tieneContrasena ||
@@ -254,7 +267,7 @@ export function FichaCuenta({
               {cuenta.plataforma.nombre}
             </h3>
             <p className='truncate text-xs text-muted-foreground'>
-              {cuenta.proveedor ? cuenta.proveedor.nombre : 'Sin proveedor'} ·
+              {cuenta.proveedor ? cuenta.proveedor.nombre : 'Cuenta propia'} ·
               costo {formatoMoneda(cuenta.costo)}
             </p>
           </div>
@@ -311,96 +324,189 @@ export function FichaCuenta({
         </p>
       )}
 
-      {usaPerfiles ? (
-        <section className='mt-auto border-t bg-muted/30 px-5 py-3'>
+      <div className='mt-auto'>
+        <section className='border-t px-5 py-3'>
           <button
             type='button'
-            onClick={() => setVerPerfiles((v) => !v)}
-            aria-expanded={verPerfiles}
-            className='flex min-h-11 w-full items-center justify-between gap-3 rounded-md text-sm font-medium text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+            onClick={() => setVerUsos((v) => !v)}
+            aria-expanded={verUsos}
+            disabled={usos.length === 0}
+            className='flex min-h-11 w-full items-center justify-between gap-3 rounded-md text-sm font-medium text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:text-muted-foreground'
           >
-            <span>
-              {cuenta.perfiles.length === 0
-                ? 'Sin perfiles'
-                : `Ver perfiles (${cuenta.perfiles.length})`}
+            <span className='flex items-center gap-2'>
+              <Users className='size-4 text-muted-foreground' />
+              {usos.length === 0
+                ? 'Nadie la usa ahora'
+                : `Quién la usa (${usos.length})`}
             </span>
-            <ChevronDown
-              className={cn(
-                'size-4 text-muted-foreground transition-transform',
-                verPerfiles && 'rotate-180'
-              )}
-            />
+            {usos.length > 0 && (
+              <ChevronDown
+                className={cn(
+                  'size-4 text-muted-foreground transition-transform',
+                  verUsos && 'rotate-180'
+                )}
+              />
+            )}
           </button>
-          {verPerfiles && cuenta.perfiles.length > 0 && (
+          {verUsos && usos.length > 0 && (
             <ul className='mt-2 space-y-2'>
-              {cuenta.perfiles.map((perfil) => {
-                const clavePin = `pin-${perfil.id}`
-                const pin = secretos.pines[perfil.id]
+              {usos.map((u) => {
+                const perfil = cuenta.perfiles.find((p) => p.id === u.perfilId)
+                const numero = normalizarTelefono(u.telefono)
+                const clave = `todo-${perfil?.id ?? 'cuenta'}-${u.clienteId}`
                 return (
                   <li
-                    key={perfil.id}
-                    className='rounded-lg border bg-card px-3 py-1'
+                    key={`${u.clienteId}-${u.perfilId}`}
+                    className='rounded-lg border px-3 py-2'
                   >
-                    <div className='flex min-h-11 items-center gap-3'>
-                      <UserRound className='size-4 shrink-0 text-muted-foreground' />
-                      <span className='min-w-0 flex-1 truncate text-sm font-medium'>
-                        {perfil.nombre}
-                      </span>
+                    <p className='truncate text-sm font-medium'>{u.cliente}</p>
+                    <p className='truncate text-xs text-muted-foreground'>
+                      {perfil ? `Perfil ${perfil.nombre} · ` : ''}hasta{' '}
+                      {fechaCorta(u.fechaFin)}
+                    </p>
+                    <div className='mt-2 flex flex-wrap gap-1.5'>
                       <Button
                         variant='outline'
                         size='sm'
-                        className='h-9 gap-1.5'
-                        disabled={cargando === `todo-${perfil.id}`}
-                        onClick={() => copiarTodo(perfil)}
+                        className='h-8 gap-1.5'
+                        disabled={cargando === clave}
+                        onClick={() => copiarTodo(perfil, clave)}
                       >
-                        {cargando === `todo-${perfil.id}` ? (
+                        {cargando === clave ? (
                           <Loader2 className='size-3.5 animate-spin' />
                         ) : (
                           <Copy className='size-3.5' />
                         )}
                         Copiar datos
                       </Button>
+                      {numero && (
+                        <Button
+                          variant='outline'
+                          size='sm'
+                          className='h-8 gap-1.5'
+                          asChild
+                        >
+                          <a
+                            href={`https://wa.me/${numero}`}
+                            target='_blank'
+                            rel='noreferrer'
+                          >
+                            <MessageCircle className='size-3.5' />
+                            WhatsApp
+                          </a>
+                        </Button>
+                      )}
+                      <Button
+                        variant='ghost'
+                        size='sm'
+                        className='h-8 gap-1.5'
+                        onClick={() => onCambiar(u)}
+                      >
+                        <ArrowLeftRight className='size-3.5' />
+                        Cambiar cuenta
+                      </Button>
                     </div>
-                    {usaPin && (
-                      <dl>
-                        <FilaDato
-                          campo='pin'
-                          valor={perfil.tienePin ? (pin ?? null) : null}
-                          oculto={perfil.tienePin && !visibles[clavePin]}
-                          cargando={
-                            cargando === clavePin ||
-                            cargando === `copiar-${clavePin}`
-                          }
-                          onVer={() => alternar(clavePin, perfil.id)}
-                          onCopiar={() =>
-                            copiarCampo('pin', `copiar-${clavePin}`, perfil.id)
-                          }
-                        />
-                      </dl>
-                    )}
                   </li>
                 )
               })}
             </ul>
           )}
         </section>
-      ) : (
-        <footer className='mt-auto border-t px-5 py-3'>
-          <Button
-            variant='outline'
-            className='w-full gap-2 sm:w-auto'
-            disabled={cargando === 'todo'}
-            onClick={() => copiarTodo()}
-          >
-            {cargando === 'todo' ? (
-              <Loader2 className='size-4 animate-spin' />
-            ) : (
-              <Copy className='size-4' />
+        {usaPerfiles ? (
+          <section className='border-t bg-muted/30 px-5 py-3'>
+            <button
+              type='button'
+              onClick={() => setVerPerfiles((v) => !v)}
+              aria-expanded={verPerfiles}
+              className='flex min-h-11 w-full items-center justify-between gap-3 rounded-md text-sm font-medium text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+            >
+              <span>
+                {cuenta.perfiles.length === 0
+                  ? 'Sin perfiles'
+                  : `Ver perfiles (${cuenta.perfiles.length})`}
+              </span>
+              <ChevronDown
+                className={cn(
+                  'size-4 text-muted-foreground transition-transform',
+                  verPerfiles && 'rotate-180'
+                )}
+              />
+            </button>
+            {verPerfiles && cuenta.perfiles.length > 0 && (
+              <ul className='mt-2 space-y-2'>
+                {cuenta.perfiles.map((perfil) => {
+                  const clavePin = `pin-${perfil.id}`
+                  const pin = secretos.pines[perfil.id]
+                  return (
+                    <li
+                      key={perfil.id}
+                      className='rounded-lg border bg-card px-3 py-1'
+                    >
+                      <div className='flex min-h-11 items-center gap-3'>
+                        <UserRound className='size-4 shrink-0 text-muted-foreground' />
+                        <span className='min-w-0 flex-1 truncate text-sm font-medium'>
+                          {perfil.nombre}
+                        </span>
+                        <Button
+                          variant='outline'
+                          size='sm'
+                          className='h-9 gap-1.5'
+                          disabled={cargando === `todo-${perfil.id}`}
+                          onClick={() => copiarTodo(perfil)}
+                        >
+                          {cargando === `todo-${perfil.id}` ? (
+                            <Loader2 className='size-3.5 animate-spin' />
+                          ) : (
+                            <Copy className='size-3.5' />
+                          )}
+                          Copiar datos
+                        </Button>
+                      </div>
+                      {usaPin && (
+                        <dl>
+                          <FilaDato
+                            campo='pin'
+                            valor={perfil.tienePin ? (pin ?? null) : null}
+                            oculto={perfil.tienePin && !visibles[clavePin]}
+                            cargando={
+                              cargando === clavePin ||
+                              cargando === `copiar-${clavePin}`
+                            }
+                            onVer={() => alternar(clavePin, perfil.id)}
+                            onCopiar={() =>
+                              copiarCampo(
+                                'pin',
+                                `copiar-${clavePin}`,
+                                perfil.id
+                              )
+                            }
+                          />
+                        </dl>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
             )}
-            Copiar todo
-          </Button>
-        </footer>
-      )}
+          </section>
+        ) : (
+          <footer className='border-t px-5 py-3'>
+            <Button
+              variant='outline'
+              className='w-full gap-2 sm:w-auto'
+              disabled={cargando === 'todo'}
+              onClick={() => copiarTodo()}
+            >
+              {cargando === 'todo' ? (
+                <Loader2 className='size-4 animate-spin' />
+              ) : (
+                <Copy className='size-4' />
+              )}
+              Copiar todo
+            </Button>
+          </footer>
+        )}
+      </div>
     </article>
   )
 }

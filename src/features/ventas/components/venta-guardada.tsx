@@ -14,6 +14,7 @@ type Props = {
   cliente: string
   telefono: string | null
   onListo: () => void
+  titulo?: string
 }
 
 /**
@@ -28,6 +29,7 @@ export function VentaGuardada({
   cliente,
   telefono,
   onListo,
+  titulo = 'Venta registrada',
 }: Props) {
   const [copiando, setCopiando] = useState(false)
   const [copiado, setCopiado] = useState(false)
@@ -68,7 +70,7 @@ export function VentaGuardada({
         <div className='flex items-start gap-3 rounded-xl bg-estado-vigente-bg p-4 text-estado-vigente-text'>
           <CheckCircle2 className='mt-0.5 size-5 shrink-0' />
           <div>
-            <p className='text-sm font-medium'>Venta registrada</p>
+            <p className='text-sm font-medium'>{titulo}</p>
             <p className='text-sm opacity-90'>
               Ahora entrégale a {cliente} sus datos de{' '}
               {cuenta.plataforma.nombre}

@@ -17,6 +17,8 @@ export type VentaReporte = {
   producto: string
   plataforma: { id: number; nombre: string; color: string | null }
   proveedor: { id: number; nombre: string } | null
+  /** La venta tiene cuenta asignada (con o sin proveedor). */
+  conCuenta: boolean
 }
 
 /** Ventas no anuladas vendidas dentro del rango. */
@@ -58,6 +60,7 @@ export function useVentasDelRango(desde: string, hasta: string) {
           nombre: s.productos.plataformas.nombre,
           color: s.productos.plataformas.color,
         },
+        conCuenta: s.cuentas !== null,
         proveedor: s.cuentas?.proveedores
           ? {
               id: s.cuentas.proveedores.id,

@@ -34,39 +34,56 @@ import {
   type CambioSecreto,
   type Cuenta,
 } from '../api'
+import { OrigenCuenta } from './origen-cuenta'
 
-const esquema = z.object({
-  proveedor_nombre: z.string().trim().max(80),
-  correo: z.string().trim().max(200),
-  usuario: z.string().trim().max(120),
-  enlace: z.string().trim().max(500),
-  contrasena: z.string().max(200),
-  quitar_contrasena: z.boolean(),
-  costo: z
-    .string()
-    .trim()
-    .refine((v) => v === '' || (!isNaN(Number(v)) && Number(v) >= 0), {
-      message: 'Escribe un monto válido, por ejemplo 35 o 35.50',
-    }),
-  fecha_vencimiento: z.string(),
-  notas: z.string().trim().max(500),
-  activo: z.boolean(),
-  perfiles: z.array(
-    z.object({
-      id: z.number().optional(),
-      nombre: z.string().trim().min(1, 'Escribe el nombre del perfil').max(60),
-      tiene_pin: z.boolean(),
-      pin: z.string().trim().max(12),
-      quitar_pin: z.boolean(),
-      borrar: z.boolean(),
-    })
-  ),
-})
+const esquema = z
+  .object({
+    propia: z.boolean(),
+    proveedor_nombre: z.string().trim().max(80),
+    correo: z.string().trim().max(200),
+    usuario: z.string().trim().max(120),
+    enlace: z.string().trim().max(500),
+    contrasena: z.string().max(200),
+    quitar_contrasena: z.boolean(),
+    costo: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || (!isNaN(Number(v)) && Number(v) >= 0), {
+        message: 'Escribe un monto válido, por ejemplo 35 o 35.50',
+      }),
+    fecha_vencimiento: z.string(),
+    notas: z.string().trim().max(500),
+    activo: z.boolean(),
+    perfiles: z.array(
+      z.object({
+        id: z.number().optional(),
+        nombre: z
+          .string()
+          .trim()
+          .min(1, 'Escribe el nombre del perfil')
+          .max(60),
+        tiene_pin: z.boolean(),
+        pin: z.string().trim().max(12),
+        quitar_pin: z.boolean(),
+        borrar: z.boolean(),
+      })
+    ),
+  })
+  .superRefine((v, ctx) => {
+    if (!v.propia && !v.proveedor_nombre) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['proveedor_nombre'],
+        message: 'Escribe el proveedor, o marca que la cuenta es tuya',
+      })
+    }
+  })
 
 type Valores = z.infer<typeof esquema>
 
 function desdeCuenta(c: Cuenta): Valores {
   return {
+    propia: c.proveedor === null,
     proveedor_nombre: c.proveedor?.nombre ?? '',
     correo: c.correo ?? '',
     usuario: c.usuario ?? '',
@@ -96,9 +113,15 @@ function cambio(valor: string, quitar: boolean): CambioSecreto {
 type Props = {
   cuenta: Cuenta | null
   onOpenChange: (abierto: boolean) => void
+  /** Clientes que hoy usan la cuenta, para recordar avisarles. */
+  clientesQueLaUsan?: number
 }
 
-export function EditarCuentaSheet({ cuenta, onOpenChange }: Props) {
+export function EditarCuentaSheet({
+  cuenta,
+  onOpenChange,
+  clientesQueLaUsan = 0,
+}: Props) {
   return (
     <Sheet open={cuenta !== null} onOpenChange={onOpenChange}>
       <SheetContent
@@ -118,6 +141,7 @@ export function EditarCuentaSheet({ cuenta, onOpenChange }: Props) {
           <Formulario
             key={cuenta.id}
             cuenta={cuenta}
+            clientesQueLaUsan={clientesQueLaUsan}
             onListo={() => onOpenChange(false)}
           />
         )}
@@ -128,9 +152,11 @@ export function EditarCuentaSheet({ cuenta, onOpenChange }: Props) {
 
 function Formulario({
   cuenta,
+  clientesQueLaUsan,
   onListo,
 }: {
   cuenta: Cuenta
+  clientesQueLaUsan: number
   onListo: () => void
 }) {
   const proveedores = useProveedores()
@@ -152,7 +178,7 @@ function Formulario({
     try {
       await editar.mutateAsync({
         id: cuenta.id,
-        proveedor_nombre: v.proveedor_nombre,
+        proveedor_nombre: v.propia ? '' : v.proveedor_nombre,
         correo: v.correo || null,
         usuario: v.usuario || null,
         enlace: v.enlace || null,
@@ -168,7 +194,22 @@ function Formulario({
           borrar: p.borrar,
         })),
       })
-      toast.success('Cuenta actualizada')
+      const cambioAcceso =
+        v.correo !== (cuenta.correo ?? '') ||
+        v.usuario !== (cuenta.usuario ?? '') ||
+        v.enlace !== (cuenta.enlace ?? '') ||
+        v.contrasena !== '' ||
+        v.quitar_contrasena ||
+        v.perfiles.some((p) => p.pin !== '' || p.quitar_pin)
+      toast.success(
+        'Cuenta actualizada',
+        cambioAcceso && clientesQueLaUsan > 0
+          ? {
+              description: `${clientesQueLaUsan === 1 ? 'Un cliente usa' : `${clientesQueLaUsan} clientes usan`} esta cuenta: mándales los datos nuevos desde «Quién la usa».`,
+              duration: 10000,
+            }
+          : undefined
+      )
       onListo()
     } catch (error) {
       toast.error(extractErrorMessage(error))
@@ -185,26 +226,40 @@ function Formulario({
         <div className='flex-1 space-y-5 overflow-y-auto p-6'>
           <FormField
             control={form.control}
-            name='proveedor_nombre'
-            render={({ field }) => (
+            name='propia'
+            render={({ field: campoPropia }) => (
               <FormItem>
-                <FormLabel>Proveedor</FormLabel>
-                <FormControl>
-                  <Input
-                    list='proveedores-editar'
-                    autoComplete='off'
-                    {...field}
+                <FormLabel>¿De dónde viene la cuenta?</FormLabel>
+                <OrigenCuenta
+                  propia={campoPropia.value}
+                  onChange={campoPropia.onChange}
+                >
+                  <FormField
+                    control={form.control}
+                    name='proveedor_nombre'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Proveedor</FormLabel>
+                        <FormControl>
+                          <Input
+                            list='proveedores-editar'
+                            autoComplete='off'
+                            {...field}
+                          />
+                        </FormControl>
+                        <datalist id='proveedores-editar'>
+                          {proveedores.data?.map((p) => (
+                            <option key={p.id} value={p.nombre} />
+                          ))}
+                        </datalist>
+                        <FormDescription>
+                          Si es nuevo, se crea al guardar.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                </FormControl>
-                <datalist id='proveedores-editar'>
-                  {proveedores.data?.map((p) => (
-                    <option key={p.id} value={p.nombre} />
-                  ))}
-                </datalist>
-                <FormDescription>
-                  Si es nuevo, se crea al guardar.
-                </FormDescription>
-                <FormMessage />
+                </OrigenCuenta>
               </FormItem>
             )}
           />

@@ -369,3 +369,57 @@ export function useCambiarVencimientoCuenta() {
     },
   })
 }
+
+export type UsoCuenta = {
+  suscripcionId: number
+  clienteId: number
+  cliente: string
+  telefono: string | null
+  perfilId: number | null
+  fechaFin: string
+}
+
+/**
+ * Clientes que hoy usan cada cuenta (ventas no anuladas que no han vencido),
+ * uno por cliente y perfil, con su venta que termina más tarde.
+ */
+export function useUsosDeCuentas() {
+  return useQuery({
+    queryKey: ['cuentas', 'usos'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('suscripciones')
+        .select(
+          'id, cuenta_id, cuenta_perfil_id, fecha_fin, clientes ( id, nombre, telefono )'
+        )
+        .eq('anulada', false)
+        .gte('fecha_fin', hoyEnLima())
+        .not('cuenta_id', 'is', null)
+        .order('fecha_fin', { ascending: false })
+        .range(0, 9999)
+      if (error) throw error
+      const porCuenta = new Map<number, UsoCuenta[]>()
+      const vistos = new Set<string>()
+      for (const s of data ?? []) {
+        const cuenta = s.cuenta_id as number
+        const clave = `${cuenta}-${s.clientes.id}-${s.cuenta_perfil_id ?? 'x'}`
+        if (vistos.has(clave)) continue
+        vistos.add(clave)
+        const lista = porCuenta.get(cuenta) ?? []
+        lista.push({
+          suscripcionId: s.id,
+          clienteId: s.clientes.id,
+          cliente: s.clientes.nombre,
+          telefono: s.clientes.telefono,
+          perfilId: s.cuenta_perfil_id,
+          fechaFin: s.fecha_fin,
+        })
+        porCuenta.set(cuenta, lista)
+      }
+      for (const lista of porCuenta.values()) {
+        lista.sort((a, b) => a.cliente.localeCompare(b.cliente))
+      }
+      return porCuenta
+    },
+  })
+}

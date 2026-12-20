@@ -142,7 +142,7 @@ export function Inicio() {
         </Panel>
 
         <Panel
-          title='Cuentas de proveedores'
+          title='Cuentas que vencen'
           description={`Vencen en los próximos ${DIAS_AVISO_CUENTA} días o ya vencieron`}
           action={
             <Button variant='ghost' size='sm' asChild>
@@ -410,12 +410,10 @@ function FilaCuenta({ cuenta, hoy }: { cuenta: Cuenta; hoy: string }) {
         <div className='min-w-0 flex-1'>
           <p className='truncate text-sm font-medium'>
             {cuenta.plataforma.nombre}
-            {cuenta.proveedor && (
-              <span className='font-normal text-muted-foreground'>
-                {' '}
-                · {cuenta.proveedor.nombre}
-              </span>
-            )}
+            <span className='font-normal text-muted-foreground'>
+              {' '}
+              · {cuenta.proveedor ? cuenta.proveedor.nombre : 'propia'}
+            </span>
           </p>
           <p className='truncate text-xs text-muted-foreground'>
             {cuenta.correo ?? cuenta.usuario ?? 'Sin correo'} ·{' '}

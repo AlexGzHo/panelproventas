@@ -6,13 +6,19 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
-import { useCuentas } from './api'
+import {
+  CambiarCuentaDialog,
+  type VentaACambiar,
+} from '@/features/ventas/components/cambiar-cuenta-dialog'
+import { useCuentas, useUsosDeCuentas } from './api'
 import { EditarCuentaSheet } from './components/editar-cuenta-sheet'
 import { FichaCuenta } from './components/ficha-cuenta'
 import { NuevaCuentaSheet } from './components/nueva-cuenta-sheet'
 
 export function Cuentas() {
   const cuentas = useCuentas()
+  const usos = useUsosDeCuentas()
+  const [cambiando, setCambiando] = useState<VentaACambiar | null>(null)
   const [abierta, setAbierta] = useState(false)
   const [busqueda, setBusqueda] = useState('')
   const [editandoId, setEditandoId] = useState<number | null>(null)
@@ -103,15 +109,30 @@ export function Cuentas() {
             <FichaCuenta
               key={c.id}
               cuenta={c}
+              usos={usos.data?.get(c.id) ?? []}
               onEditar={() => setEditandoId(c.id)}
+              onCambiar={(u) =>
+                setCambiando({
+                  id: u.suscripcionId,
+                  cliente: u.cliente,
+                  telefono: u.telefono,
+                })
+              }
             />
           ))}
         </div>
       )}
 
       <NuevaCuentaSheet open={abierta} onOpenChange={setAbierta} />
+      <CambiarCuentaDialog
+        venta={cambiando}
+        onOpenChange={(a) => !a && setCambiando(null)}
+      />
       <EditarCuentaSheet
         cuenta={editando}
+        clientesQueLaUsan={
+          editando ? (usos.data?.get(editando.id)?.length ?? 0) : 0
+        }
         onOpenChange={(a) => !a && setEditandoId(null)}
       />
     </div>

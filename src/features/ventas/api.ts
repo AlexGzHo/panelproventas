@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query'
 import type { Tables, TablesInsert } from '@/types/database'
 import type { NuevaVenta } from '@/types/ventas'
+import { hoyEnLima } from '@/lib/fechas'
 import { supabase } from '@/lib/supabase'
 
 export type VentaFila = Tables<'v_suscripciones'>
@@ -216,6 +217,63 @@ export function useAnularVenta() {
       void queryClient.invalidateQueries({ queryKey: ['inicio'] })
       void queryClient.invalidateQueries({ queryKey: ['cuentas'] })
       void queryClient.invalidateQueries({ queryKey: ['reportes'] })
+    },
+  })
+}
+
+/**
+ * Pasa a un cliente a otra cuenta o perfil, por ejemplo si la cuenta se cayó.
+ * Cambia la venta elegida y, si tenía cuenta, también las demás ventas
+ * vigentes del mismo cliente en esa misma cuenta y perfil (su renovación ya
+ * pagada), para que no queden repartidas.
+ */
+export function useCambiarCuentaVenta() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      ventaId,
+      cuentaId,
+      perfilId,
+    }: {
+      ventaId: number
+      cuentaId: number
+      perfilId: number | null
+    }) => {
+      const { data: venta, error: errorVenta } = await supabase
+        .from('suscripciones')
+        .select('id, cliente_id, cuenta_id, cuenta_perfil_id')
+        .eq('id', ventaId)
+        .single()
+      if (errorVenta) throw errorVenta
+
+      const cambio = { cuenta_id: cuentaId, cuenta_perfil_id: perfilId }
+      let consulta = supabase.from('suscripciones').update(cambio)
+      if (venta.cuenta_id === null) {
+        consulta = consulta.eq('id', ventaId)
+      } else {
+        consulta = consulta
+          .eq('cliente_id', venta.cliente_id)
+          .eq('cuenta_id', venta.cuenta_id)
+          .eq('anulada', false)
+          .gte('fecha_fin', hoyEnLima())
+        consulta =
+          venta.cuenta_perfil_id === null
+            ? consulta.is('cuenta_perfil_id', null)
+            : consulta.eq('cuenta_perfil_id', venta.cuenta_perfil_id)
+      }
+      const { error } = await consulta
+      if (error) throw error
+    },
+    onSuccess: () => {
+      for (const clave of [
+        'ventas',
+        'inicio',
+        'clientes',
+        'cuentas',
+        'reportes',
+      ]) {
+        void queryClient.invalidateQueries({ queryKey: [clave] })
+      }
     },
   })
 }

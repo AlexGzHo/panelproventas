@@ -35,34 +35,51 @@ import { Textarea } from '@/components/ui/textarea'
 import { PasswordInput } from '@/components/password-input'
 import { useCrearCuenta, usePlataformasActivas, useProveedores } from '../api'
 import { ETIQUETA_CAMPO } from '../campos'
+import { OrigenCuenta } from './origen-cuenta'
 
-const esquema = z.object({
-  plataforma_id: z.string().min(1, 'Elige la plataforma'),
-  proveedor_nombre: z.string().trim().max(80),
-  correo: z.string().trim().max(200),
-  usuario: z.string().trim().max(120),
-  contrasena: z.string().max(200),
-  enlace: z.string().trim().max(500),
-  costo: z
-    .string()
-    .trim()
-    .refine((v) => v === '' || (!isNaN(Number(v)) && Number(v) >= 0), {
-      message: 'Escribe un monto válido, por ejemplo 35 o 35.50',
-    }),
-  fecha_vencimiento: z.string(),
-  notas: z.string().trim().max(500),
-  perfiles: z.array(
-    z.object({
-      nombre: z.string().trim().min(1, 'Escribe el nombre del perfil').max(60),
-      pin: z.string().trim().max(12),
-    })
-  ),
-})
+const esquema = z
+  .object({
+    plataforma_id: z.string().min(1, 'Elige la plataforma'),
+    propia: z.boolean(),
+    proveedor_nombre: z.string().trim().max(80),
+    correo: z.string().trim().max(200),
+    usuario: z.string().trim().max(120),
+    contrasena: z.string().max(200),
+    enlace: z.string().trim().max(500),
+    costo: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || (!isNaN(Number(v)) && Number(v) >= 0), {
+        message: 'Escribe un monto válido, por ejemplo 35 o 35.50',
+      }),
+    fecha_vencimiento: z.string(),
+    notas: z.string().trim().max(500),
+    perfiles: z.array(
+      z.object({
+        nombre: z
+          .string()
+          .trim()
+          .min(1, 'Escribe el nombre del perfil')
+          .max(60),
+        pin: z.string().trim().max(12),
+      })
+    ),
+  })
+  .superRefine((v, ctx) => {
+    if (!v.propia && !v.proveedor_nombre) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['proveedor_nombre'],
+        message: 'Escribe el proveedor, o marca que la cuenta es tuya',
+      })
+    }
+  })
 
 type Valores = z.infer<typeof esquema>
 
 const vacio: Valores = {
   plataforma_id: '',
+  propia: false,
   proveedor_nombre: '',
   correo: '',
   usuario: '',
@@ -110,7 +127,7 @@ export function NuevaCuentaSheet({ open, onOpenChange }: Props) {
     // Solo se envían los datos que usa la plataforma elegida
     const datos = {
       plataforma_id: Number(v.plataforma_id),
-      proveedor_nombre: v.proveedor_nombre || undefined,
+      proveedor_nombre: v.propia ? undefined : v.proveedor_nombre,
       correo: usa('correo') ? v.correo || undefined : undefined,
       usuario: usa('usuario') ? v.usuario || undefined : undefined,
       contrasena: usa('contrasena') ? v.contrasena || undefined : undefined,
@@ -210,27 +227,41 @@ export function NuevaCuentaSheet({ open, onOpenChange }: Props) {
 
               <FormField
                 control={form.control}
-                name='proveedor_nombre'
-                render={({ field }) => (
+                name='propia'
+                render={({ field: campoPropia }) => (
                   <FormItem>
-                    <FormLabel>Proveedor</FormLabel>
-                    <FormControl>
-                      <Input
-                        list='proveedores-existentes'
-                        placeholder='Quién te vendió la cuenta'
-                        autoComplete='off'
-                        {...field}
+                    <FormLabel>¿De dónde viene la cuenta?</FormLabel>
+                    <OrigenCuenta
+                      propia={campoPropia.value}
+                      onChange={campoPropia.onChange}
+                    >
+                      <FormField
+                        control={form.control}
+                        name='proveedor_nombre'
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Proveedor</FormLabel>
+                            <FormControl>
+                              <Input
+                                list='proveedores-existentes'
+                                placeholder='Quién te vendió la cuenta'
+                                autoComplete='off'
+                                {...field}
+                              />
+                            </FormControl>
+                            <datalist id='proveedores-existentes'>
+                              {proveedores.data?.map((p) => (
+                                <option key={p.id} value={p.nombre} />
+                              ))}
+                            </datalist>
+                            <FormDescription>
+                              Si es nuevo, se crea al guardar.
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
                       />
-                    </FormControl>
-                    <datalist id='proveedores-existentes'>
-                      {proveedores.data?.map((p) => (
-                        <option key={p.id} value={p.nombre} />
-                      ))}
-                    </datalist>
-                    <FormDescription>
-                      Si es nuevo, se crea al guardar.
-                    </FormDescription>
-                    <FormMessage />
+                    </OrigenCuenta>
                   </FormItem>
                 )}
               />

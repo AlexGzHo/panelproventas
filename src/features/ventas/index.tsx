@@ -1,6 +1,7 @@
 import { useDeferredValue, useState } from 'react'
 import {
   AlertCircle,
+  ArrowLeftRight,
   Ban,
   ChevronLeft,
   ChevronRight,
@@ -50,6 +51,10 @@ import {
   type VentaFila,
 } from './api'
 import { AnularVentaDialog } from './components/anular-venta-dialog'
+import {
+  CambiarCuentaDialog,
+  type VentaACambiar,
+} from './components/cambiar-cuenta-dialog'
 import { EstadoBadge } from './components/estado-badge'
 
 export function Ventas() {
@@ -58,6 +63,15 @@ export function Ventas() {
   const [busqueda, setBusqueda] = useState('')
   const [pagina, setPagina] = useState(0)
   const [anulando, setAnulando] = useState<VentaFila | null>(null)
+  const [cambiando, setCambiando] = useState<VentaACambiar | null>(null)
+  function elegirCambio(v: VentaFila) {
+    if (!v.id) return
+    setCambiando({
+      id: v.id,
+      cliente: v.cliente_nombre ?? 'el cliente',
+      telefono: v.cliente_telefono,
+    })
+  }
   const busquedaDiferida = useDeferredValue(busqueda)
   const [exportando, setExportando] = useState(false)
 
@@ -207,8 +221,16 @@ export function Ventas() {
           />
         ) : (
           <>
-            <TablaVentas filas={filas} onAnular={setAnulando} />
-            <TarjetasVentas filas={filas} onAnular={setAnulando} />
+            <TablaVentas
+              filas={filas}
+              onAnular={setAnulando}
+              onCambiar={elegirCambio}
+            />
+            <TarjetasVentas
+              filas={filas}
+              onAnular={setAnulando}
+              onCambiar={elegirCambio}
+            />
           </>
         )}
 
@@ -242,6 +264,10 @@ export function Ventas() {
         )}
       </Card>
 
+      <CambiarCuentaDialog
+        venta={cambiando}
+        onOpenChange={(a) => !a && setCambiando(null)}
+      />
       <AnularVentaDialog
         venta={anulando}
         onOpenChange={(abierto) => !abierto && setAnulando(null)}
@@ -254,14 +280,17 @@ export function Ventas() {
 function AccionesVenta({
   venta,
   onAnular,
+  onCambiar,
 }: {
   venta: VentaFila
   onAnular: (v: VentaFila) => void
+  onCambiar: (v: VentaFila) => void
 }) {
   const { renovar, enlaceRecordatorio } = useAccionesVenta()
   const renovable = RENOVABLES.has(venta.estado ?? '')
   const enlace = renovable ? enlaceRecordatorio(venta) : null
   const anulable = venta.estado !== 'anulada'
+  const cambiable = venta.estado === 'vigente' || venta.estado === 'por_vencer'
 
   return (
     <div className='flex items-center justify-end gap-1.5'>
@@ -296,7 +325,13 @@ function AccionesVenta({
               <MoreHorizontal className='size-4' />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align='end' className='w-44'>
+          <DropdownMenuContent align='end' className='w-48'>
+            {cambiable && (
+              <DropdownMenuItem onSelect={() => onCambiar(venta)}>
+                <ArrowLeftRight className='size-4' />
+                Cambiar cuenta
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem
               variant='destructive'
               onSelect={() => onAnular(venta)}
@@ -334,9 +369,13 @@ function Plataforma({ venta }: { venta: VentaFila }) {
   )
 }
 
-type ListaProps = { filas: VentaFila[]; onAnular: (v: VentaFila) => void }
+type ListaProps = {
+  filas: VentaFila[]
+  onAnular: (v: VentaFila) => void
+  onCambiar: (v: VentaFila) => void
+}
 
-function TablaVentas({ filas, onAnular }: ListaProps) {
+function TablaVentas({ filas, onAnular, onCambiar }: ListaProps) {
   return (
     <div className='hidden md:block'>
       <Table>
@@ -375,7 +414,11 @@ function TablaVentas({ filas, onAnular }: ListaProps) {
                 {formatoMoneda(v.precio_venta ?? 0)}
               </TableCell>
               <TableCell className='pe-6'>
-                <AccionesVenta venta={v} onAnular={onAnular} />
+                <AccionesVenta
+                  venta={v}
+                  onAnular={onAnular}
+                  onCambiar={onCambiar}
+                />
               </TableCell>
             </TableRow>
           ))}
@@ -385,7 +428,7 @@ function TablaVentas({ filas, onAnular }: ListaProps) {
   )
 }
 
-function TarjetasVentas({ filas, onAnular }: ListaProps) {
+function TarjetasVentas({ filas, onAnular, onCambiar }: ListaProps) {
   return (
     <ul className='divide-y md:hidden'>
       {filas.map((v) => (
@@ -410,7 +453,7 @@ function TarjetasVentas({ filas, onAnular }: ListaProps) {
               </span>
             </div>
           </div>
-          <AccionesVenta venta={v} onAnular={onAnular} />
+          <AccionesVenta venta={v} onAnular={onAnular} onCambiar={onCambiar} />
         </li>
       ))}
     </ul>

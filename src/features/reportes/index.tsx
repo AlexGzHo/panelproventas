@@ -93,7 +93,9 @@ export function Reportes() {
   const porProveedor = agrupar(lista, (v) =>
     v.proveedor
       ? { clave: String(v.proveedor.id), nombre: v.proveedor.nombre }
-      : { clave: 'sin', nombre: 'Sin cuenta asignada' }
+      : v.conCuenta
+        ? { clave: 'propias', nombre: 'Cuentas propias' }
+        : { clave: 'sin', nombre: 'Sin cuenta asignada' }
   )
   const mejoresClientes = agrupar(lista, (v) => ({
     clave: String(v.cliente.id),
@@ -120,7 +122,11 @@ export function Reportes() {
       { titulo: 'Teléfono', valor: (v) => v.cliente.telefono },
       { titulo: 'Plataforma', valor: (v) => v.plataforma.nombre },
       { titulo: 'Producto', valor: (v) => v.producto },
-      { titulo: 'Proveedor', valor: (v) => v.proveedor?.nombre },
+      {
+        titulo: 'Proveedor',
+        valor: (v) =>
+          v.proveedor?.nombre ?? (v.conCuenta ? 'Cuenta propia' : ''),
+      },
       { titulo: 'Inicio', valor: (v) => fechaCorta(v.fechaInicio) },
       { titulo: 'Vence', valor: (v) => fechaCorta(v.fechaFin) },
       { titulo: 'Precio (S/)', valor: (v) => v.precio.toFixed(2) },
@@ -254,8 +260,8 @@ export function Reportes() {
               <TablaGrupos grupos={porPlataforma} cargando={cargando} />
             </Panel>
             <Panel
-              title='Por proveedor'
-              description='Según la cuenta asignada a cada venta'
+              title='Por origen de la cuenta'
+              description='Proveedores, cuentas propias y ventas sin cuenta'
             >
               <TablaGrupos grupos={porProveedor} cargando={cargando} />
             </Panel>
