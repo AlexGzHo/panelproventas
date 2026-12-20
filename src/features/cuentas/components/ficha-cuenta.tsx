@@ -1,6 +1,15 @@
 import { useState } from 'react'
-import { Copy, Eye, EyeOff, Loader2, UserRound } from 'lucide-react'
+import {
+  ChevronDown,
+  Copy,
+  Eye,
+  EyeOff,
+  Loader2,
+  Pencil,
+  UserRound,
+} from 'lucide-react'
 import { toast } from 'sonner'
+import { diasHasta, fechaCorta } from '@/lib/fechas'
 import { formatoMoneda } from '@/lib/formato'
 import { extractErrorMessage } from '@/lib/handle-server-error'
 import { cn } from '@/lib/utils'
@@ -13,7 +22,6 @@ import {
   type CampoAcceso,
   type ValoresAcceso,
 } from '../campos'
-import { diasHasta, fechaCorta } from '../fechas'
 
 type Secretos = {
   contrasena?: string | null
@@ -133,7 +141,13 @@ function FilaDato({
   )
 }
 
-export function FichaCuenta({ cuenta }: { cuenta: Cuenta }) {
+export function FichaCuenta({
+  cuenta,
+  onEditar,
+}: {
+  cuenta: Cuenta
+  onEditar: () => void
+}) {
   const campos = cuenta.plataforma.campos
   const camposCuenta = campos.filter((c) => c !== 'perfil' && c !== 'pin')
   const usaPerfiles = campos.includes('perfil')
@@ -142,6 +156,7 @@ export function FichaCuenta({ cuenta }: { cuenta: Cuenta }) {
   const [secretos, setSecretos] = useState<Secretos>({ pines: {} })
   const [visibles, setVisibles] = useState<Record<string, boolean>>({})
   const [cargando, setCargando] = useState<string | null>(null)
+  const [verPerfiles, setVerPerfiles] = useState(false)
 
   /** Lee los secretos de la cuenta (y del perfil, si se indica) una sola vez. */
   async function obtener(perfilId?: number): Promise<Secretos> {
@@ -221,7 +236,12 @@ export function FichaCuenta({ cuenta }: { cuenta: Cuenta }) {
   }
 
   return (
-    <article className='flex flex-col rounded-xl border bg-card'>
+    <article
+      className={cn(
+        'flex h-full flex-col rounded-xl border bg-card',
+        !cuenta.activo && 'opacity-70'
+      )}
+    >
       <header className='flex flex-wrap items-start justify-between gap-3 p-5 pb-4'>
         <div className='flex min-w-0 items-center gap-3'>
           <span
@@ -239,7 +259,24 @@ export function FichaCuenta({ cuenta }: { cuenta: Cuenta }) {
             </p>
           </div>
         </div>
-        <Vencimiento fecha={cuenta.fechaVencimiento} />
+        <div className='flex items-center gap-1'>
+          {cuenta.activo ? (
+            <Vencimiento fecha={cuenta.fechaVencimiento} />
+          ) : (
+            <span className='rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground'>
+              Inactiva
+            </span>
+          )}
+          <Button
+            variant='ghost'
+            size='icon'
+            className='size-9'
+            onClick={onEditar}
+            aria-label={`Editar la cuenta de ${cuenta.plataforma.nombre}`}
+          >
+            <Pencil className='size-4' />
+          </Button>
+        </div>
       </header>
 
       <dl className='px-5'>
@@ -265,17 +302,37 @@ export function FichaCuenta({ cuenta }: { cuenta: Cuenta }) {
         })}
       </dl>
 
+      {cuenta.notas && (
+        <p
+          className='mx-5 mt-2 truncate text-xs text-muted-foreground'
+          title={cuenta.notas}
+        >
+          {cuenta.notas}
+        </p>
+      )}
+
       {usaPerfiles ? (
-        <section className='mt-3 border-t bg-muted/30 px-5 py-4'>
-          <h4 className='mb-2 text-xs font-medium text-muted-foreground'>
-            Perfiles ({cuenta.perfiles.length})
-          </h4>
-          {cuenta.perfiles.length === 0 ? (
-            <p className='text-sm text-muted-foreground'>
-              Esta cuenta aún no tiene perfiles.
-            </p>
-          ) : (
-            <ul className='space-y-2'>
+        <section className='mt-auto border-t bg-muted/30 px-5 py-3'>
+          <button
+            type='button'
+            onClick={() => setVerPerfiles((v) => !v)}
+            aria-expanded={verPerfiles}
+            className='flex min-h-11 w-full items-center justify-between gap-3 rounded-md text-sm font-medium text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+          >
+            <span>
+              {cuenta.perfiles.length === 0
+                ? 'Sin perfiles'
+                : `Ver perfiles (${cuenta.perfiles.length})`}
+            </span>
+            <ChevronDown
+              className={cn(
+                'size-4 text-muted-foreground transition-transform',
+                verPerfiles && 'rotate-180'
+              )}
+            />
+          </button>
+          {verPerfiles && cuenta.perfiles.length > 0 && (
+            <ul className='mt-2 space-y-2'>
               {cuenta.perfiles.map((perfil) => {
                 const clavePin = `pin-${perfil.id}`
                 const pin = secretos.pines[perfil.id]
@@ -328,7 +385,7 @@ export function FichaCuenta({ cuenta }: { cuenta: Cuenta }) {
           )}
         </section>
       ) : (
-        <footer className='mt-3 border-t px-5 py-4'>
+        <footer className='mt-auto border-t px-5 py-3'>
           <Button
             variant='outline'
             className='w-full gap-2 sm:w-auto'
@@ -343,12 +400,6 @@ export function FichaCuenta({ cuenta }: { cuenta: Cuenta }) {
             Copiar todo
           </Button>
         </footer>
-      )}
-
-      {cuenta.notas && (
-        <p className='border-t px-5 py-3 text-xs text-muted-foreground'>
-          {cuenta.notas}
-        </p>
       )}
     </article>
   )

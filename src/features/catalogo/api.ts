@@ -1,0 +1,185 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { TablesInsert } from '@/types/database'
+import { supabase } from '@/lib/supabase'
+import { camposDePlataforma, type CampoAcceso } from '@/features/cuentas/campos'
+
+export const TIPOS_CUENTA = [
+  { valor: 'perfil', etiqueta: 'Perfil' },
+  { valor: 'cuenta_completa', etiqueta: 'Cuenta completa' },
+  { valor: 'compartida', etiqueta: 'Compartida' },
+  { valor: 'otro', etiqueta: 'Otro' },
+] as const
+
+export type PlataformaCatalogo = {
+  id: number
+  nombre: string
+  color: string | null
+  activo: boolean
+  campos: CampoAcceso[]
+}
+
+export type ProductoCatalogo = {
+  id: number
+  plataformaId: number
+  plataforma: string
+  color: string | null
+  nombre: string
+  tipoCuenta: string
+  duracionMeses: number
+  precio: number
+  costo: number
+  activo: boolean
+}
+
+export type ProveedorCatalogo = {
+  id: number
+  nombre: string
+  whatsapp: string | null
+  notas: string | null
+  activo: boolean
+  cuentas: number
+}
+
+export function usePlataformasCatalogo() {
+  return useQuery({
+    queryKey: ['catalogo', 'plataformas'],
+    queryFn: async (): Promise<PlataformaCatalogo[]> => {
+      const { data, error } = await supabase
+        .from('plataformas')
+        .select('id, nombre, color, activo, campos_acceso')
+        .order('nombre')
+      if (error) throw error
+      return (data ?? []).map((p) => ({
+        id: p.id,
+        nombre: p.nombre,
+        color: p.color,
+        activo: p.activo,
+        campos: camposDePlataforma(p.campos_acceso),
+      }))
+    },
+  })
+}
+
+export function useProductosCatalogo() {
+  return useQuery({
+    queryKey: ['catalogo', 'productos'],
+    queryFn: async (): Promise<ProductoCatalogo[]> => {
+      const { data, error } = await supabase
+        .from('productos')
+        .select(
+          'id, nombre, tipo_cuenta, duracion_meses, precio_venta, costo, activo, plataformas ( id, nombre, color )'
+        )
+      if (error) throw error
+      return (data ?? [])
+        .map((p) => ({
+          id: p.id,
+          plataformaId: p.plataformas.id,
+          plataforma: p.plataformas.nombre,
+          color: p.plataformas.color,
+          nombre: p.nombre,
+          tipoCuenta: p.tipo_cuenta,
+          duracionMeses: p.duracion_meses,
+          precio: Number(p.precio_venta),
+          costo: Number(p.costo),
+          activo: p.activo,
+        }))
+        .sort(
+          (a, b) =>
+            a.plataforma.localeCompare(b.plataforma) ||
+            a.duracionMeses - b.duracionMeses ||
+            a.nombre.localeCompare(b.nombre)
+        )
+    },
+  })
+}
+
+export function useProveedoresCatalogo() {
+  return useQuery({
+    queryKey: ['catalogo', 'proveedores'],
+    queryFn: async (): Promise<ProveedorCatalogo[]> => {
+      const { data, error } = await supabase
+        .from('proveedores')
+        .select('id, nombre, whatsapp, notas, activo, cuentas ( id )')
+        .order('nombre')
+      if (error) throw error
+      return (data ?? []).map((p) => ({
+        id: p.id,
+        nombre: p.nombre,
+        whatsapp: p.whatsapp,
+        notas: p.notas,
+        activo: p.activo,
+        cuentas: p.cuentas.length,
+      }))
+    },
+  })
+}
+
+function useInvalidarCatalogo() {
+  const queryClient = useQueryClient()
+  return () => {
+    for (const clave of [
+      'catalogo',
+      'productos',
+      'plataformas',
+      'proveedores',
+      'cuentas',
+      'ventas',
+      'inicio',
+    ]) {
+      void queryClient.invalidateQueries({ queryKey: [clave] })
+    }
+  }
+}
+
+function errorAmigable(error: { code?: string }) {
+  if (error.code === '23505') return new Error('Ya existe uno con ese nombre.')
+  return error
+}
+
+export function useGuardarPlataforma() {
+  const invalidar = useInvalidarCatalogo()
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...datos
+    }: Omit<TablesInsert<'plataformas'>, 'id'> & { id?: number }) => {
+      const { error } = id
+        ? await supabase.from('plataformas').update(datos).eq('id', id)
+        : await supabase.from('plataformas').insert(datos)
+      if (error) throw errorAmigable(error)
+    },
+    onSuccess: invalidar,
+  })
+}
+
+export function useGuardarProducto() {
+  const invalidar = useInvalidarCatalogo()
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...datos
+    }: Omit<TablesInsert<'productos'>, 'id'> & { id?: number }) => {
+      const { error } = id
+        ? await supabase.from('productos').update(datos).eq('id', id)
+        : await supabase.from('productos').insert(datos)
+      if (error) throw errorAmigable(error)
+    },
+    onSuccess: invalidar,
+  })
+}
+
+export function useGuardarProveedor() {
+  const invalidar = useInvalidarCatalogo()
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...datos
+    }: Omit<TablesInsert<'proveedores'>, 'id'> & { id?: number }) => {
+      const { error } = id
+        ? await supabase.from('proveedores').update(datos).eq('id', id)
+        : await supabase.from('proveedores').insert(datos)
+      if (error) throw errorAmigable(error)
+    },
+    onSuccess: invalidar,
+  })
+}

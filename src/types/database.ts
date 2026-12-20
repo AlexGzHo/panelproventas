@@ -360,6 +360,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "suscripciones_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cuentas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "suscripciones_perfil_de_la_cuenta"
+            columns: ["cuenta_perfil_id", "cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cuenta_perfiles"
+            referencedColumns: ["id", "cuenta_id"]
+          },
+          {
             foreignKeyName: "suscripciones_cliente_id_fkey"
             columns: ["cliente_id"]
             isOneToOne: false

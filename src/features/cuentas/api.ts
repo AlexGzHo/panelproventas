@@ -166,3 +166,143 @@ export async function verCredenciales(cuentaId: number, perfilId?: number) {
   const fila = data?.[0]
   return { contrasena: fila?.contrasena ?? null, pin: fila?.pin ?? null }
 }
+
+export type CambioSecreto =
+  | { accion: 'mantener' }
+  | { accion: 'cambiar'; valor: string }
+  | { accion: 'quitar' }
+
+export type EdicionCuenta = {
+  id: number
+  proveedor_nombre: string
+  correo: string | null
+  usuario: string | null
+  enlace: string | null
+  costo: number
+  fecha_vencimiento: string | null
+  notas: string | null
+  activo: boolean
+  contrasena: CambioSecreto
+  perfiles: {
+    id?: number
+    nombre: string
+    pin: CambioSecreto
+    borrar: boolean
+  }[]
+}
+
+async function aplicarSecreto(
+  cambio: CambioSecreto,
+  aplicar: (valor: string) => PromiseLike<{ error: unknown }>
+) {
+  if (cambio.accion === 'mantener') return
+  const { error } = await aplicar(
+    cambio.accion === 'cambiar' ? cambio.valor : ''
+  )
+  if (error) throw error
+}
+
+/** Busca el proveedor por nombre (sin importar mayúsculas) o lo crea. */
+async function idProveedor(nombre: string): Promise<number | null> {
+  const limpio = nombre.trim()
+  if (!limpio) return null
+  const { data, error } = await supabase
+    .from('proveedores')
+    .select('id, nombre')
+  if (error) throw error
+  const existente = data?.find(
+    (p) => p.nombre.trim().toLowerCase() === limpio.toLowerCase()
+  )
+  if (existente) return existente.id
+  const { data: nuevo, error: errorNuevo } = await supabase
+    .from('proveedores')
+    .insert({ nombre: limpio })
+    .select('id')
+    .single()
+  if (errorNuevo) throw errorNuevo
+  return nuevo.id
+}
+
+/**
+ * Guarda los cambios de una cuenta: datos, contraseña y perfiles. Los secretos
+ * pasan solo por las funciones que los cifran. Un perfil con ventas no se
+ * puede borrar: la base lo impide y se avisa.
+ */
+export function useEditarCuenta() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (e: EdicionCuenta) => {
+      const proveedor_id = await idProveedor(e.proveedor_nombre)
+      const { error } = await supabase
+        .from('cuentas')
+        .update({
+          proveedor_id,
+          correo: e.correo,
+          usuario: e.usuario,
+          enlace: e.enlace,
+          costo: e.costo,
+          fecha_vencimiento: e.fecha_vencimiento,
+          notas: e.notas,
+          activo: e.activo,
+        })
+        .eq('id', e.id)
+      if (error) throw error
+
+      await aplicarSecreto(e.contrasena, (valor) =>
+        supabase.rpc('cambiar_contrasena_cuenta', {
+          p_cuenta_id: e.id,
+          p_valor: valor,
+        })
+      )
+
+      for (const p of e.perfiles.filter((p) => !p.borrar)) {
+        let perfilId = p.id
+        if (perfilId === undefined) {
+          const { data, error: errorPerfil } = await supabase
+            .from('cuenta_perfiles')
+            .insert({ cuenta_id: e.id, nombre: p.nombre })
+            .select('id')
+            .single()
+          if (errorPerfil) throw errorPerfil
+          perfilId = data.id
+        } else {
+          const { error: errorPerfil } = await supabase
+            .from('cuenta_perfiles')
+            .update({ nombre: p.nombre })
+            .eq('id', perfilId)
+          if (errorPerfil) throw errorPerfil
+        }
+        const id = perfilId
+        await aplicarSecreto(p.pin, (valor) =>
+          supabase.rpc('cambiar_pin_perfil', {
+            p_perfil_id: id,
+            p_valor: valor,
+          })
+        )
+      }
+
+      const aBorrar = e.perfiles
+        .filter((p) => p.borrar && p.id !== undefined)
+        .map((p) => p.id!)
+      if (aBorrar.length) {
+        const { error: errorBorrar } = await supabase
+          .from('cuenta_perfiles')
+          .delete()
+          .in('id', aBorrar)
+        if (errorBorrar) {
+          if ((errorBorrar as { code?: string }).code === '23503') {
+            throw new Error(
+              'Se guardó todo menos el borrado: un perfil tiene ventas y no se puede borrar.'
+            )
+          }
+          throw errorBorrar
+        }
+      }
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: claves.cuentas })
+      void queryClient.invalidateQueries({ queryKey: claves.proveedores })
+      void queryClient.invalidateQueries({ queryKey: ['inicio'] })
+    },
+  })
+}

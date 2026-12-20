@@ -64,8 +64,8 @@
   --sidebar-border: #e2e8f0;
   --sidebar-ring: #3730a3;
 
-  /* Gráficos neutros / funcionales */
-  --chart-1: #3730a3;
+  /* Gráficos: 1 y 2 validados juntos (contraste, daltonismo y luminosidad) */
+  --chart-1: #4f46e5;
   --chart-2: #059669;
   --chart-3: #d97706;
   --chart-4: #64748b;
@@ -133,7 +133,7 @@
   --sidebar-ring: #818cf8;
 
   --chart-1: #818cf8;
-  --chart-2: #34d399;
+  --chart-2: #10b981;
   --chart-3: #fbbf24;
   --chart-4: #94a3b8;
   --chart-5: #f87171;

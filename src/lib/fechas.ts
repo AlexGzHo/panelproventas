@@ -19,3 +19,14 @@ export function fechaCorta(fecha: string): string {
   const [a, m, d] = fecha.split('-')
   return `${d}/${m}/${a}`
 }
+
+/** Suma meses a una fecha AAAA-MM-DD (mismo criterio que Postgres: 31/01 + 1 mes = 28 o 29/02). */
+export function sumarMeses(fecha: string, meses: number): string {
+  const [a, m, d] = fecha.split('-').map(Number)
+  const destino = new Date(Date.UTC(a, m - 1 + meses, 1))
+  const ultimoDia = new Date(
+    Date.UTC(destino.getUTCFullYear(), destino.getUTCMonth() + 1, 0)
+  ).getUTCDate()
+  destino.setUTCDate(Math.min(d, ultimoDia))
+  return destino.toISOString().slice(0, 10)
+}

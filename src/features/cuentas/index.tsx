@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
 import { useCuentas } from './api'
+import { EditarCuentaSheet } from './components/editar-cuenta-sheet'
 import { FichaCuenta } from './components/ficha-cuenta'
 import { NuevaCuentaSheet } from './components/nueva-cuenta-sheet'
 
@@ -14,6 +15,8 @@ export function Cuentas() {
   const cuentas = useCuentas()
   const [abierta, setAbierta] = useState(false)
   const [busqueda, setBusqueda] = useState('')
+  const [editandoId, setEditandoId] = useState<number | null>(null)
+  const editando = cuentas.data?.find((c) => c.id === editandoId) ?? null
 
   const filtradas = useMemo(() => {
     const q = busqueda.trim().toLowerCase()
@@ -53,9 +56,9 @@ export function Cuentas() {
       )}
 
       {cuentas.isLoading ? (
-        <div className='grid gap-5 lg:grid-cols-2'>
+        <div className='grid gap-6 md:grid-cols-2 2xl:grid-cols-3'>
           {[0, 1].map((i) => (
-            <Skeleton key={i} className='h-64 rounded-xl' />
+            <Skeleton key={i} className='h-72 rounded-xl' />
           ))}
         </div>
       ) : cuentas.isError ? (
@@ -95,14 +98,22 @@ export function Cuentas() {
           Ninguna cuenta coincide con «{busqueda}».
         </p>
       ) : (
-        <div className='grid items-start gap-5 lg:grid-cols-2'>
+        <div className='grid gap-6 md:grid-cols-2 2xl:grid-cols-3'>
           {filtradas.map((c) => (
-            <FichaCuenta key={c.id} cuenta={c} />
+            <FichaCuenta
+              key={c.id}
+              cuenta={c}
+              onEditar={() => setEditandoId(c.id)}
+            />
           ))}
         </div>
       )}
 
       <NuevaCuentaSheet open={abierta} onOpenChange={setAbierta} />
+      <EditarCuentaSheet
+        cuenta={editando}
+        onOpenChange={(a) => !a && setEditandoId(null)}
+      />
     </div>
   )
 }

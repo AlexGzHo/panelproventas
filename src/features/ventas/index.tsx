@@ -1,61 +1,424 @@
-import { Download, Plus, Receipt, SlidersHorizontal } from 'lucide-react'
-import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
-import { Button } from '@/components/ui/button'
+import { useDeferredValue, useState } from 'react'
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+  AlertCircle,
+  Ban,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Loader2,
+  MessageCircle,
+  MoreHorizontal,
+  Plus,
+  Receipt,
+  RefreshCw,
+  Search,
+} from 'lucide-react'
+import { toast } from 'sonner'
+import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
+import { descargarCsv } from '@/lib/exportar'
+import { fechaCorta, hoyEnLima } from '@/lib/fechas'
+import { formatoMoneda } from '@/lib/formato'
+import { extractErrorMessage } from '@/lib/handle-server-error'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
+import { RENOVABLES, useAccionesVenta } from './acciones'
+import {
+  ESTADOS,
+  POR_PAGINA,
+  useVentas,
+  ventasParaExportar,
+  type FiltroEstado,
+  type VentaFila,
+} from './api'
+import { AnularVentaDialog } from './components/anular-venta-dialog'
+import { EstadoBadge } from './components/estado-badge'
 
 export function Ventas() {
   const { openNuevaVenta } = useNuevaVentaStore()
+  const [estado, setEstado] = useState<FiltroEstado>('todas')
+  const [busqueda, setBusqueda] = useState('')
+  const [pagina, setPagina] = useState(0)
+  const [anulando, setAnulando] = useState<VentaFila | null>(null)
+  const busquedaDiferida = useDeferredValue(busqueda)
+  const [exportando, setExportando] = useState(false)
+
+  async function exportar() {
+    setExportando(true)
+    try {
+      const filas = await ventasParaExportar({
+        estado,
+        busqueda: busquedaDiferida,
+      })
+      descargarCsv(`ventas_${hoyEnLima()}`, filas, [
+        {
+          titulo: 'Fecha de venta',
+          valor: (v) => (v.fecha_venta ? fechaCorta(v.fecha_venta) : ''),
+        },
+        { titulo: 'Cliente', valor: (v) => v.cliente_nombre },
+        { titulo: 'Teléfono', valor: (v) => v.cliente_telefono },
+        { titulo: 'Plataforma', valor: (v) => v.plataforma_nombre },
+        { titulo: 'Producto', valor: (v) => v.producto_nombre },
+        {
+          titulo: 'Inicio',
+          valor: (v) => (v.fecha_inicio ? fechaCorta(v.fecha_inicio) : ''),
+        },
+        {
+          titulo: 'Vence',
+          valor: (v) => (v.fecha_fin ? fechaCorta(v.fecha_fin) : ''),
+        },
+        {
+          titulo: 'Estado',
+          valor: (v) =>
+            ({
+              vigente: 'Vigente',
+              por_vencer: 'Por vencer',
+              vencida: 'Vencida',
+              renovada: 'Renovada',
+              anulada: 'Anulada',
+            })[v.estado ?? ''] ?? v.estado,
+        },
+        { titulo: 'Precio (S/)', valor: (v) => v.precio_venta?.toFixed(2) },
+        { titulo: 'Costo (S/)', valor: (v) => v.costo?.toFixed(2) },
+        { titulo: 'Ganancia (S/)', valor: (v) => v.ganancia?.toFixed(2) },
+        { titulo: 'Pago', valor: (v) => v.metodo_pago },
+        { titulo: 'Motivo de anulación', valor: (v) => v.anulada_motivo },
+      ])
+    } catch (error) {
+      toast.error(extractErrorMessage(error))
+    } finally {
+      setExportando(false)
+    }
+  }
+
+  const ventas = useVentas({ estado, busqueda: busquedaDiferida, pagina })
+  const total = ventas.data?.total ?? 0
+  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA))
+  const filas = ventas.data?.filas ?? []
+  const filtrando = estado !== 'todas' || busquedaDiferida.trim() !== ''
 
   return (
     <div className='flex flex-col gap-8'>
       <PageHeader
         title='Ventas'
-        description='Consulta, filtra y exporta las suscripciones que registraste.'
+        description='Cada suscripción que vendiste, con su estado y lo que falta hacer.'
         actions={
-          <Button variant='outline' size='sm' disabled className='gap-1.5'>
-            <Download className='size-3.5' />
-            Exportar
-          </Button>
+          <>
+            <Button
+              variant='outline'
+              size='sm'
+              className='gap-1.5'
+              disabled={exportando || total === 0}
+              onClick={() => void exportar()}
+            >
+              {exportando ? (
+                <Loader2 className='size-3.5 animate-spin' />
+              ) : (
+                <Download className='size-3.5' />
+              )}
+              Exportar CSV
+            </Button>
+          </>
         }
       />
 
       <Card className='gap-0 py-0 shadow-none'>
-        <CardHeader className='flex flex-col gap-3 border-b px-6 py-5 sm:flex-row sm:items-center sm:justify-between [.border-b]:pb-5'>
-          <div className='space-y-1'>
-            <CardTitle className='font-heading text-base'>
-              Historial de ventas
-            </CardTitle>
-            <CardDescription>
-              Filtra por periodo, plataforma, estado o cliente
-            </CardDescription>
+        <div className='flex flex-col gap-3 border-b px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between'>
+          <Tabs
+            value={estado}
+            onValueChange={(v) => {
+              setEstado(v as FiltroEstado)
+              setPagina(0)
+            }}
+          >
+            <TabsList className='h-auto flex-wrap justify-start'>
+              {ESTADOS.map((e) => (
+                <TabsTrigger key={e.valor} value={e.valor}>
+                  {e.etiqueta}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+          <div className='relative lg:w-64'>
+            <Search className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground' />
+            <Input
+              aria-label='Buscar por cliente'
+              placeholder='Buscar cliente'
+              className='ps-9'
+              value={busqueda}
+              onChange={(e) => {
+                setBusqueda(e.target.value)
+                setPagina(0)
+              }}
+            />
           </div>
-          <Button variant='outline' size='sm' disabled className='gap-1.5'>
-            <SlidersHorizontal className='size-3.5' />
-            Filtros
-          </Button>
-        </CardHeader>
-        <CardContent className='px-6'>
+        </div>
+
+        {ventas.isLoading ? (
+          <CargandoFilas />
+        ) : ventas.isError ? (
           <EmptyState
-            icon={Receipt}
-            title='Todavía no hay ventas'
-            description='Cada suscripción que registres aparecerá aquí con su estado: vigente, por vencer, vencida o renovada.'
+            icon={AlertCircle}
+            title='No se pudieron cargar las ventas'
+            description='Revisa tu conexión e inténtalo otra vez.'
             actions={
-              <Button onClick={openNuevaVenta} className='gap-2'>
-                <Plus className='size-4' />
-                Registrar venta
+              <Button variant='outline' onClick={() => void ventas.refetch()}>
+                Reintentar
               </Button>
             }
           />
-        </CardContent>
+        ) : filas.length === 0 ? (
+          <EmptyState
+            icon={Receipt}
+            title={
+              filtrando ? 'Ninguna venta coincide' : 'Todavía no hay ventas'
+            }
+            description={
+              filtrando
+                ? 'Prueba con otro estado o con otro nombre.'
+                : 'Cada suscripción que registres aparecerá aquí con su estado: vigente, por vencer, vencida o renovada.'
+            }
+            actions={
+              filtrando ? undefined : (
+                <Button onClick={openNuevaVenta} className='gap-2'>
+                  <Plus className='size-4' />
+                  Registrar venta
+                </Button>
+              )
+            }
+          />
+        ) : (
+          <>
+            <TablaVentas filas={filas} onAnular={setAnulando} />
+            <TarjetasVentas filas={filas} onAnular={setAnulando} />
+          </>
+        )}
+
+        {total > POR_PAGINA && (
+          <div className='flex items-center justify-between border-t px-4 py-3 text-sm sm:px-6'>
+            <span className='text-muted-foreground tabular-nums'>
+              {pagina * POR_PAGINA + 1}–
+              {Math.min(total, (pagina + 1) * POR_PAGINA)} de {total}
+            </span>
+            <div className='flex gap-2'>
+              <Button
+                variant='outline'
+                size='icon'
+                aria-label='Página anterior'
+                disabled={pagina === 0}
+                onClick={() => setPagina((p) => p - 1)}
+              >
+                <ChevronLeft className='size-4' />
+              </Button>
+              <Button
+                variant='outline'
+                size='icon'
+                aria-label='Página siguiente'
+                disabled={pagina + 1 >= paginas}
+                onClick={() => setPagina((p) => p + 1)}
+              >
+                <ChevronRight className='size-4' />
+              </Button>
+            </div>
+          </div>
+        )}
       </Card>
+
+      <AnularVentaDialog
+        venta={anulando}
+        onOpenChange={(abierto) => !abierto && setAnulando(null)}
+      />
+    </div>
+  )
+}
+
+function MenuAcciones({
+  venta,
+  onAnular,
+}: {
+  venta: VentaFila
+  onAnular: (v: VentaFila) => void
+}) {
+  const { renovar, enlaceRecordatorio } = useAccionesVenta()
+  const renovable = RENOVABLES.has(venta.estado ?? '')
+  const enlace = renovable ? enlaceRecordatorio(venta) : null
+  const anulable = venta.estado !== 'anulada'
+
+  if (!renovable && !anulable) return null
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant='ghost'
+          size='icon'
+          aria-label={`Acciones de la venta de ${venta.cliente_nombre}`}
+        >
+          <MoreHorizontal className='size-4' />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='end' className='w-52'>
+        {renovable && (
+          <DropdownMenuItem onSelect={() => renovar(venta)}>
+            <RefreshCw className='size-4' />
+            Renovar
+          </DropdownMenuItem>
+        )}
+        {enlace && (
+          <DropdownMenuItem asChild>
+            <a href={enlace} target='_blank' rel='noreferrer'>
+              <MessageCircle className='size-4' />
+              Recordar por WhatsApp
+            </a>
+          </DropdownMenuItem>
+        )}
+        {anulable && (
+          <>
+            {renovable && <DropdownMenuSeparator />}
+            <DropdownMenuItem
+              variant='destructive'
+              onSelect={() => onAnular(venta)}
+            >
+              <Ban className='size-4' />
+              Anular
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function Plataforma({ venta }: { venta: VentaFila }) {
+  return (
+    <span className='flex min-w-0 items-center gap-2'>
+      <span
+        aria-hidden
+        className='size-2 shrink-0 rounded-full bg-muted-foreground'
+        style={
+          venta.plataforma_color
+            ? { backgroundColor: venta.plataforma_color }
+            : undefined
+        }
+      />
+      <span className='truncate'>
+        {venta.plataforma_nombre}
+        <span className='text-muted-foreground'>
+          {' '}
+          · {venta.producto_nombre}
+        </span>
+      </span>
+    </span>
+  )
+}
+
+type ListaProps = { filas: VentaFila[]; onAnular: (v: VentaFila) => void }
+
+function TablaVentas({ filas, onAnular }: ListaProps) {
+  return (
+    <div className='hidden md:block'>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className='ps-6'>Cliente</TableHead>
+            <TableHead>Producto</TableHead>
+            <TableHead>Vence</TableHead>
+            <TableHead>Estado</TableHead>
+            <TableHead className='text-right'>Precio</TableHead>
+            <TableHead className='w-12 pe-6' />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {filas.map((v) => (
+            <TableRow
+              key={v.id}
+              className={v.estado === 'anulada' ? 'opacity-60' : undefined}
+            >
+              <TableCell className='max-w-48 ps-6'>
+                <p className='truncate font-medium'>{v.cliente_nombre}</p>
+                <p className='text-xs text-muted-foreground'>
+                  Vendida el {v.fecha_venta ? fechaCorta(v.fecha_venta) : '—'}
+                </p>
+              </TableCell>
+              <TableCell className='max-w-64'>
+                <Plataforma venta={v} />
+              </TableCell>
+              <TableCell className='tabular-nums'>
+                {v.fecha_fin ? fechaCorta(v.fecha_fin) : '—'}
+              </TableCell>
+              <TableCell>
+                <EstadoBadge estado={v.estado} dias={v.dias_restantes} />
+              </TableCell>
+              <TableCell className='text-right font-medium tabular-nums'>
+                {formatoMoneda(v.precio_venta ?? 0)}
+              </TableCell>
+              <TableCell className='pe-6 text-right'>
+                <MenuAcciones venta={v} onAnular={onAnular} />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  )
+}
+
+function TarjetasVentas({ filas, onAnular }: ListaProps) {
+  return (
+    <ul className='divide-y md:hidden'>
+      {filas.map((v) => (
+        <li
+          key={v.id}
+          className={`flex items-start gap-3 px-4 py-4 ${v.estado === 'anulada' ? 'opacity-60' : ''}`}
+        >
+          <div className='min-w-0 flex-1 space-y-1.5'>
+            <div className='flex items-center justify-between gap-2'>
+              <p className='truncate font-medium'>{v.cliente_nombre}</p>
+              <p className='shrink-0 font-medium tabular-nums'>
+                {formatoMoneda(v.precio_venta ?? 0)}
+              </p>
+            </div>
+            <div className='text-sm'>
+              <Plataforma venta={v} />
+            </div>
+            <div className='flex items-center gap-2 text-xs text-muted-foreground'>
+              <EstadoBadge estado={v.estado} dias={v.dias_restantes} />
+              <span className='tabular-nums'>
+                Vence {v.fecha_fin ? fechaCorta(v.fecha_fin) : '—'}
+              </span>
+            </div>
+          </div>
+          <MenuAcciones venta={v} onAnular={onAnular} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function CargandoFilas() {
+  return (
+    <div className='space-y-3 p-6' aria-label='Cargando ventas'>
+      {Array.from({ length: 6 }).map((_, i) => (
+        <Skeleton key={i} className='h-12 w-full' />
+      ))}
     </div>
   )
 }
