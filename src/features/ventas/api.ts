@@ -50,7 +50,10 @@ export async function ventasParaExportar(filtros: {
   if (filtros.estado !== 'todas')
     consulta = consulta.eq('estado', filtros.estado)
   const q = limpiarBusqueda(filtros.busqueda)
-  if (q) consulta = consulta.ilike('cliente_nombre', `%${q}%`)
+  if (q)
+    consulta = consulta.or(
+      `cliente_nombre.ilike.%${q}%,cliente_telefono.ilike.%${q}%,plataforma_nombre.ilike.%${q}%`
+    )
   const { data, error } = await consulta
   if (error) throw error
   return data ?? []
@@ -76,7 +79,10 @@ export function useVentas(filtros: {
       if (filtros.estado !== 'todas')
         consulta = consulta.eq('estado', filtros.estado)
       const q = limpiarBusqueda(filtros.busqueda)
-      if (q) consulta = consulta.ilike('cliente_nombre', `%${q}%`)
+      if (q)
+        consulta = consulta.or(
+          `cliente_nombre.ilike.%${q}%,cliente_telefono.ilike.%${q}%,plataforma_nombre.ilike.%${q}%`
+        )
 
       const { data, error, count } = await consulta
       if (error) throw error
@@ -177,15 +183,20 @@ export function useCrearVenta() {
       const fila: NuevaVenta = { ...venta, cliente_id: clienteId }
       // Los tipos generados piden precio, costo y fecha_fin aunque el trigger
       // los complete; NuevaVenta los deja opcionales.
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('suscripciones')
         .insert(fila as TablesInsert<'suscripciones'>)
+        .select('id')
+        .single()
       if (error) throw error
+      return data.id
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['ventas'] })
       void queryClient.invalidateQueries({ queryKey: ['inicio'] })
       void queryClient.invalidateQueries({ queryKey: ['clientes'] })
+      void queryClient.invalidateQueries({ queryKey: ['cuentas'] })
+      void queryClient.invalidateQueries({ queryKey: ['reportes'] })
     },
   })
 }
@@ -203,6 +214,8 @@ export function useAnularVenta() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['ventas'] })
       void queryClient.invalidateQueries({ queryKey: ['inicio'] })
+      void queryClient.invalidateQueries({ queryKey: ['cuentas'] })
+      void queryClient.invalidateQueries({ queryKey: ['reportes'] })
     },
   })
 }

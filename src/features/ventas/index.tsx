@@ -25,7 +25,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
@@ -161,8 +160,8 @@ export function Ventas() {
           <div className='relative lg:w-64'>
             <Search className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground' />
             <Input
-              aria-label='Buscar por cliente'
-              placeholder='Buscar cliente'
+              aria-label='Buscar por cliente, teléfono o plataforma'
+              placeholder='Cliente, teléfono o plataforma'
               className='ps-9'
               value={busqueda}
               onChange={(e) => {
@@ -251,7 +250,8 @@ export function Ventas() {
   )
 }
 
-function MenuAcciones({
+/** Renovar y WhatsApp a la vista, con texto; anular queda en el menú «…». */
+function AccionesVenta({
   venta,
   onAnular,
 }: {
@@ -263,47 +263,51 @@ function MenuAcciones({
   const enlace = renovable ? enlaceRecordatorio(venta) : null
   const anulable = venta.estado !== 'anulada'
 
-  if (!renovable && !anulable) return null
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant='ghost'
-          size='icon'
-          aria-label={`Acciones de la venta de ${venta.cliente_nombre}`}
-        >
-          <MoreHorizontal className='size-4' />
+    <div className='flex items-center justify-end gap-1.5'>
+      {enlace && (
+        <Button variant='outline' size='sm' className='gap-1.5' asChild>
+          <a href={enlace} target='_blank' rel='noreferrer'>
+            <MessageCircle className='size-3.5' />
+            WhatsApp
+          </a>
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align='end' className='w-52'>
-        {renovable && (
-          <DropdownMenuItem onSelect={() => renovar(venta)}>
-            <RefreshCw className='size-4' />
-            Renovar
-          </DropdownMenuItem>
-        )}
-        {enlace && (
-          <DropdownMenuItem asChild>
-            <a href={enlace} target='_blank' rel='noreferrer'>
-              <MessageCircle className='size-4' />
-              Recordar por WhatsApp
-            </a>
-          </DropdownMenuItem>
-        )}
-        {anulable && (
-          <>
-            {renovable && <DropdownMenuSeparator />}
+      )}
+      {renovable && (
+        <Button
+          variant='outline'
+          size='sm'
+          className='gap-1.5'
+          onClick={() => renovar(venta)}
+        >
+          <RefreshCw className='size-3.5' />
+          Renovar
+        </Button>
+      )}
+      {anulable && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant='ghost'
+              size='icon'
+              className='size-8'
+              aria-label={`Más acciones de la venta de ${venta.cliente_nombre}`}
+            >
+              <MoreHorizontal className='size-4' />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align='end' className='w-44'>
             <DropdownMenuItem
               variant='destructive'
               onSelect={() => onAnular(venta)}
             >
               <Ban className='size-4' />
-              Anular
+              Anular venta
             </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
   )
 }
 
@@ -343,7 +347,7 @@ function TablaVentas({ filas, onAnular }: ListaProps) {
             <TableHead>Vence</TableHead>
             <TableHead>Estado</TableHead>
             <TableHead className='text-right'>Precio</TableHead>
-            <TableHead className='w-12 pe-6' />
+            <TableHead className='pe-6 text-right'>Acciones</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -370,8 +374,8 @@ function TablaVentas({ filas, onAnular }: ListaProps) {
               <TableCell className='text-right font-medium tabular-nums'>
                 {formatoMoneda(v.precio_venta ?? 0)}
               </TableCell>
-              <TableCell className='pe-6 text-right'>
-                <MenuAcciones venta={v} onAnular={onAnular} />
+              <TableCell className='pe-6'>
+                <AccionesVenta venta={v} onAnular={onAnular} />
               </TableCell>
             </TableRow>
           ))}
@@ -387,9 +391,9 @@ function TarjetasVentas({ filas, onAnular }: ListaProps) {
       {filas.map((v) => (
         <li
           key={v.id}
-          className={`flex items-start gap-3 px-4 py-4 ${v.estado === 'anulada' ? 'opacity-60' : ''}`}
+          className={`space-y-3 px-4 py-4 ${v.estado === 'anulada' ? 'opacity-60' : ''}`}
         >
-          <div className='min-w-0 flex-1 space-y-1.5'>
+          <div className='min-w-0 space-y-1.5'>
             <div className='flex items-center justify-between gap-2'>
               <p className='truncate font-medium'>{v.cliente_nombre}</p>
               <p className='shrink-0 font-medium tabular-nums'>
@@ -406,7 +410,7 @@ function TarjetasVentas({ filas, onAnular }: ListaProps) {
               </span>
             </div>
           </div>
-          <MenuAcciones venta={v} onAnular={onAnular} />
+          <AccionesVenta venta={v} onAnular={onAnular} />
         </li>
       ))}
     </ul>

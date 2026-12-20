@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { hoyEnLima } from '@/lib/fechas'
 import { supabase } from '@/lib/supabase'
 import { camposDePlataforma, type CampoAcceso } from './campos'
 
@@ -24,7 +25,7 @@ export type Cuenta = {
     color: string | null
     campos: CampoAcceso[]
   }
-  proveedor: { id: number; nombre: string } | null
+  proveedor: { id: number; nombre: string; whatsapp: string | null } | null
   perfiles: PerfilCuenta[]
 }
 
@@ -51,7 +52,7 @@ export function useCuentas() {
           `id, correo, usuario, enlace, contrasena_secreto, costo,
            fecha_vencimiento, notas, activo,
            plataformas ( id, nombre, color, campos_acceso ),
-           proveedores ( id, nombre ),
+           proveedores ( id, nombre, whatsapp ),
            cuenta_perfiles ( id, nombre, pin_secreto )`
         )
         .order('fecha_vencimiento', { ascending: true, nullsFirst: false })
@@ -77,7 +78,11 @@ export function useCuentas() {
           campos: camposDePlataforma(c.plataformas.campos_acceso),
         },
         proveedor: c.proveedores
-          ? { id: c.proveedores.id, nombre: c.proveedores.nombre }
+          ? {
+              id: c.proveedores.id,
+              nombre: c.proveedores.nombre,
+              whatsapp: c.proveedores.whatsapp,
+            }
           : null,
         perfiles: [...c.cuenta_perfiles]
           .sort((a, b) => a.id - b.id)
@@ -303,6 +308,64 @@ export function useEditarCuenta() {
       void queryClient.invalidateQueries({ queryKey: claves.cuentas })
       void queryClient.invalidateQueries({ queryKey: claves.proveedores })
       void queryClient.invalidateQueries({ queryKey: ['inicio'] })
+    },
+  })
+}
+
+export type OcupacionPerfil = {
+  suscripcionId: number
+  clienteId: number
+  cliente: string
+  fechaFin: string
+}
+
+/**
+ * Quién usa hoy cada perfil: la venta no anulada más larga que sigue vigente
+ * o por vencer. Un perfil que no está en el mapa está libre.
+ */
+export function useOcupacionPerfiles() {
+  return useQuery({
+    queryKey: ['cuentas', 'ocupacion'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('suscripciones')
+        .select('id, cuenta_perfil_id, fecha_fin, clientes ( id, nombre )')
+        .eq('anulada', false)
+        .gte('fecha_fin', hoyEnLima())
+        .not('cuenta_perfil_id', 'is', null)
+        .order('fecha_fin', { ascending: false })
+        .range(0, 9999)
+      if (error) throw error
+      const mapa = new Map<number, OcupacionPerfil>()
+      for (const s of data ?? []) {
+        const perfil = s.cuenta_perfil_id as number
+        if (!mapa.has(perfil)) {
+          mapa.set(perfil, {
+            suscripcionId: s.id,
+            clienteId: s.clientes.id,
+            cliente: s.clientes.nombre,
+            fechaFin: s.fecha_fin,
+          })
+        }
+      }
+      return mapa
+    },
+  })
+}
+
+/** Cambia la fecha en que la cuenta vence con el proveedor (y permite deshacer). */
+export function useCambiarVencimientoCuenta() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, fecha }: { id: number; fecha: string | null }) => {
+      const { error } = await supabase
+        .from('cuentas')
+        .update({ fecha_vencimiento: fecha })
+        .eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: claves.cuentas })
     },
   })
 }

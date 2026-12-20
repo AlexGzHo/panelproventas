@@ -20,18 +20,58 @@ export function enlaceWhatsApp(
   return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`
 }
 
+/** Mensaje de recordatorio por defecto. Las palabras entre llaves se reemplazan. */
+export const PLANTILLA_RECORDATORIO =
+  'Hola {nombre}, tu suscripción de {plataforma} {vence}. Renovarla cuesta {precio}. {pago}¿Deseas renovarla?'
+
+export const VARIABLES_RECORDATORIO = [
+  { clave: '{nombre}', ayuda: 'primer nombre del cliente' },
+  { clave: '{plataforma}', ayuda: 'Netflix, ChatGPT…' },
+  {
+    clave: '{vence}',
+    ayuda: '«vence el 22/12/2026», «vence hoy» o «venció el…»',
+  },
+  { clave: '{precio}', ayuda: 'precio de la venta, por ejemplo S/ 25.00' },
+  { clave: '{pago}', ayuda: 'tu forma de pago, si la escribiste' },
+] as const
+
 export function mensajeRecordatorio(datos: {
   cliente: string
   plataforma: string
   fechaFin: string
   diasRestantes: number
+  /** Precio ya formateado, por ejemplo «S/ 25.00». */
+  precio?: string
+  /** Cómo te pagan, por ejemplo «Yape o Plin al 987 654 321». */
+  pago?: string
+  plantilla?: string
 }) {
   const nombre = datos.cliente.trim().split(/\s+/)[0] ?? datos.cliente
-  const cuando =
+  const vence =
     datos.diasRestantes < 0
       ? `venció el ${datos.fechaFin}`
       : datos.diasRestantes === 0
         ? 'vence hoy'
         : `vence el ${datos.fechaFin}`
-  return `Hola ${nombre}, tu suscripción de ${datos.plataforma} ${cuando}. ¿Deseas renovarla?`
+  const pago = datos.pago?.trim()
+    ? `Puedes pagar por ${datos.pago.trim()}. `
+    : ''
+  const valores: Record<string, string> = {
+    '{nombre}': nombre,
+    '{plataforma}': datos.plataforma,
+    '{vence}': vence,
+    '{precio}': datos.precio ?? '',
+    '{pago}': pago,
+  }
+  let plantilla = datos.plantilla?.trim() || PLANTILLA_RECORDATORIO
+  // Sin precio conocido, se quita la frase del precio de la plantilla por defecto
+  if (!datos.precio)
+    plantilla = plantilla.replace(' Renovarla cuesta {precio}.', '')
+  return plantilla
+    .replace(
+      /\{(nombre|plataforma|vence|precio|pago)\}/g,
+      (m) => valores[m] ?? m
+    )
+    .replace(/ {2,}/g, ' ')
+    .trim()
 }

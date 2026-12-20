@@ -7,24 +7,33 @@ import {
   CalendarClock,
   CheckCircle2,
   KeyRound,
+  Loader2,
   MessageCircle,
   PiggyBank,
   Receipt,
   RefreshCw,
   Sparkles,
 } from 'lucide-react'
-import { diasHasta, fechaCorta, hoyEnLima } from '@/lib/fechas'
+import { toast } from 'sonner'
+import { diasHasta, fechaCorta, hoyEnLima, sumarMeses } from '@/lib/fechas'
 import { formatoMoneda } from '@/lib/formato'
+import { extractErrorMessage } from '@/lib/handle-server-error'
 import { cn } from '@/lib/utils'
+import { normalizarTelefono } from '@/lib/whatsapp'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
 import { Panel } from '@/components/panel'
-import { useCuentas, type Cuenta } from '@/features/cuentas/api'
+import {
+  useCambiarVencimientoCuenta,
+  useCuentas,
+  type Cuenta,
+} from '@/features/cuentas/api'
 import { useAccionesVenta } from '@/features/ventas/acciones'
 import type { VentaFila } from '@/features/ventas/api'
 import { EstadoBadge } from '@/features/ventas/components/estado-badge'
+import { MensajeRecordatorioDialog } from '@/features/ventas/components/mensaje-recordatorio-dialog'
 import { DIAS_VENCIDA_VISIBLE, useParaRenovar, useResumenMes } from './api'
 
 /** Días de anticipación para avisar de cuentas de proveedores. */
@@ -104,9 +113,12 @@ export function Inicio() {
           title='Clientes por renovar'
           description={`Vencen en 3 días o vencieron hace menos de ${DIAS_VENCIDA_VISIBLE}`}
           action={
-            <Button variant='ghost' size='sm' asChild>
-              <Link to='/ventas'>Ver ventas</Link>
-            </Button>
+            <div className='flex gap-1'>
+              <MensajeRecordatorioDialog />
+              <Button variant='ghost' size='sm' asChild>
+                <Link to='/ventas'>Ver ventas</Link>
+              </Button>
+            </div>
           }
         >
           {paraRenovar.isLoading ? (
@@ -318,47 +330,39 @@ function FilaRenovar({ venta }: { venta: VentaFila }) {
   const { renovar, enlaceRecordatorio } = useAccionesVenta()
   const enlace = enlaceRecordatorio(venta)
   return (
-    <li className='flex items-center gap-3 px-6 py-3'>
-      <div className='min-w-0 flex-1'>
-        <p className='truncate text-sm font-medium'>{venta.cliente_nombre}</p>
-        <p className='truncate text-xs text-muted-foreground'>
-          {venta.plataforma_nombre} · vence{' '}
-          {venta.fecha_fin ? fechaCorta(venta.fecha_fin) : '—'}
-        </p>
+    <li className='space-y-2.5 px-6 py-3'>
+      <div className='flex items-center gap-3'>
+        <div className='min-w-0 flex-1'>
+          <p className='truncate text-sm font-medium'>{venta.cliente_nombre}</p>
+          <p className='truncate text-xs text-muted-foreground'>
+            {venta.plataforma_nombre} · vence{' '}
+            {venta.fecha_fin ? fechaCorta(venta.fecha_fin) : '—'} ·{' '}
+            {formatoMoneda(venta.precio_venta ?? 0)}
+          </p>
+        </div>
+        <EstadoBadge estado={venta.estado} dias={venta.dias_restantes} />
       </div>
-      <EstadoBadge estado={venta.estado} dias={venta.dias_restantes} />
-      <div className='flex shrink-0 gap-1'>
+      <div className='flex flex-wrap gap-2'>
         {enlace ? (
-          <Button variant='ghost' size='icon' asChild>
-            <a
-              href={enlace}
-              target='_blank'
-              rel='noreferrer'
-              aria-label={`Escribir a ${venta.cliente_nombre} por WhatsApp`}
-              title='Recordar por WhatsApp'
-            >
-              <MessageCircle className='size-4' />
+          <Button variant='outline' size='sm' className='gap-1.5' asChild>
+            <a href={enlace} target='_blank' rel='noreferrer'>
+              <MessageCircle className='size-3.5' />
+              Recordar por WhatsApp
             </a>
           </Button>
         ) : (
-          <Button
-            variant='ghost'
-            size='icon'
-            disabled
-            aria-label='Este cliente no tiene teléfono'
-            title='Este cliente no tiene teléfono'
-          >
-            <MessageCircle className='size-4' />
-          </Button>
+          <span className='self-center text-xs text-muted-foreground'>
+            Sin teléfono para WhatsApp
+          </span>
         )}
         <Button
-          variant='ghost'
-          size='icon'
+          variant='outline'
+          size='sm'
+          className='gap-1.5'
           onClick={() => renovar(venta)}
-          aria-label={`Renovar la venta de ${venta.cliente_nombre}`}
-          title='Renovar'
         >
-          <RefreshCw className='size-4' />
+          <RefreshCw className='size-3.5' />
+          Renovar
         </Button>
       </div>
     </li>
@@ -366,47 +370,101 @@ function FilaRenovar({ venta }: { venta: VentaFila }) {
 }
 
 function FilaCuenta({ cuenta, hoy }: { cuenta: Cuenta; hoy: string }) {
-  const dias = diasHasta(cuenta.fechaVencimiento ?? hoy, hoy)
+  const cambiar = useCambiarVencimientoCuenta()
+  const fecha = cuenta.fechaVencimiento ?? hoy
+  const dias = diasHasta(fecha, hoy)
+  const numero = normalizarTelefono(cuenta.proveedor?.whatsapp)
+
+  async function renovada() {
+    // Si ya venció, el proveedor suele contar el mes desde hoy
+    const nueva = sumarMeses(dias < 0 ? hoy : fecha, 1)
+    try {
+      await cambiar.mutateAsync({ id: cuenta.id, fecha: nueva })
+      toast.success(`Ahora vence el ${fechaCorta(nueva)}`, {
+        action: {
+          label: 'Deshacer',
+          onClick: () =>
+            void cambiar.mutateAsync({
+              id: cuenta.id,
+              fecha: cuenta.fechaVencimiento,
+            }),
+        },
+      })
+    } catch (error) {
+      toast.error(extractErrorMessage(error))
+    }
+  }
+
   return (
-    <li className='flex items-center gap-3 px-6 py-3'>
-      <span
-        aria-hidden
-        className='size-2 shrink-0 rounded-full bg-muted-foreground'
-        style={
-          cuenta.plataforma.color
-            ? { backgroundColor: cuenta.plataforma.color }
-            : undefined
-        }
-      />
-      <div className='min-w-0 flex-1'>
-        <p className='truncate text-sm font-medium'>
-          {cuenta.plataforma.nombre}
-          {cuenta.proveedor && (
-            <span className='font-normal text-muted-foreground'>
-              {' '}
-              · {cuenta.proveedor.nombre}
-            </span>
+    <li className='space-y-2.5 px-6 py-3'>
+      <div className='flex items-center gap-3'>
+        <span
+          aria-hidden
+          className='size-2 shrink-0 rounded-full bg-muted-foreground'
+          style={
+            cuenta.plataforma.color
+              ? { backgroundColor: cuenta.plataforma.color }
+              : undefined
+          }
+        />
+        <div className='min-w-0 flex-1'>
+          <p className='truncate text-sm font-medium'>
+            {cuenta.plataforma.nombre}
+            {cuenta.proveedor && (
+              <span className='font-normal text-muted-foreground'>
+                {' '}
+                · {cuenta.proveedor.nombre}
+              </span>
+            )}
+          </p>
+          <p className='truncate text-xs text-muted-foreground'>
+            {cuenta.correo ?? cuenta.usuario ?? 'Sin correo'} ·{' '}
+            {formatoMoneda(cuenta.costo)}
+          </p>
+        </div>
+        <span
+          className={cn(
+            'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+            dias < 0
+              ? 'bg-estado-vencida-bg text-estado-vencida-text'
+              : 'bg-estado-por-vencer-bg text-estado-por-vencer-text'
           )}
-        </p>
-        <p className='truncate text-xs text-muted-foreground'>
-          {cuenta.correo ?? cuenta.usuario ?? 'Sin correo'} ·{' '}
-          {formatoMoneda(cuenta.costo)}
-        </p>
+        >
+          {dias < 0
+            ? `Venció hace ${Math.abs(dias)} d`
+            : dias === 0
+              ? 'Vence hoy'
+              : `En ${dias} d · ${fechaCorta(fecha)}`}
+        </span>
       </div>
-      <span
-        className={cn(
-          'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
-          dias < 0
-            ? 'bg-estado-vencida-bg text-estado-vencida-text'
-            : 'bg-estado-por-vencer-bg text-estado-por-vencer-text'
+      <div className='flex flex-wrap gap-2'>
+        <Button
+          variant='outline'
+          size='sm'
+          className='gap-1.5'
+          onClick={() => void renovada()}
+          disabled={cambiar.isPending}
+        >
+          {cambiar.isPending ? (
+            <Loader2 className='size-3.5 animate-spin' />
+          ) : (
+            <CheckCircle2 className='size-3.5' />
+          )}
+          Ya la renové
+        </Button>
+        {numero && (
+          <Button variant='outline' size='sm' className='gap-1.5' asChild>
+            <a
+              href={`https://wa.me/${numero}`}
+              target='_blank'
+              rel='noreferrer'
+            >
+              <MessageCircle className='size-3.5' />
+              Escribir a {cuenta.proveedor?.nombre}
+            </a>
+          </Button>
         )}
-      >
-        {dias < 0
-          ? `Venció hace ${Math.abs(dias)} d`
-          : dias === 0
-            ? 'Vence hoy'
-            : `En ${dias} d · ${fechaCorta(cuenta.fechaVencimiento ?? hoy)}`}
-      </span>
+      </div>
     </li>
   )
 }

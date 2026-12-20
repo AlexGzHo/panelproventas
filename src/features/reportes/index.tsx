@@ -24,12 +24,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
 import { MetricCard, Panel } from '@/components/panel'
-import { useCuentas } from '@/features/cuentas/api'
+import { useCuentas, useOcupacionPerfiles } from '@/features/cuentas/api'
 import {
   RANGOS,
   limitesDeRango,
   useMesesDelRango,
-  usePerfilesOcupados,
   useRenovacion,
   useVentasDelRango,
   type Rango,
@@ -73,7 +72,7 @@ export function Reportes() {
   const meses = useMesesDelRango(desde, hasta)
   const renovacion = useRenovacion(desde, hasta)
   const cuentas = useCuentas()
-  const ocupados = usePerfilesOcupados()
+  const ocupados = useOcupacionPerfiles()
 
   const lista = ventas.data ?? []
   const ingresos = lista.reduce((s, v) => s + v.precio, 0)

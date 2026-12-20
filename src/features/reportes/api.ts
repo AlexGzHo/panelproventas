@@ -119,24 +119,6 @@ export function useRenovacion(desde: string, hasta: string) {
   })
 }
 
-/** Perfiles de cuentas activas que hoy no tienen una venta vigente. */
-export function usePerfilesOcupados() {
-  return useQuery({
-    queryKey: ['reportes', 'perfiles-ocupados'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('suscripciones')
-        .select('cuenta_perfil_id')
-        .eq('anulada', false)
-        .gte('fecha_fin', hoyEnLima())
-        .not('cuenta_perfil_id', 'is', null)
-        .range(0, 9999)
-      if (error) throw error
-      return new Set((data ?? []).map((s) => s.cuenta_perfil_id as number))
-    },
-  })
-}
-
 function sumarDias(fecha: string, dias: number) {
   const d = new Date(`${fecha}T00:00:00Z`)
   d.setUTCDate(d.getUTCDate() + dias)

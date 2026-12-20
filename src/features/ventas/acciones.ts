@@ -1,5 +1,7 @@
 import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
+import { useRecordatorioStore } from '@/stores/recordatorio-store'
 import { diasHasta, fechaCorta, hoyEnLima } from '@/lib/fechas'
+import { formatoMoneda } from '@/lib/formato'
 import { enlaceWhatsApp, mensajeRecordatorio } from '@/lib/whatsapp'
 import type { VentaFila } from './api'
 
@@ -9,6 +11,7 @@ export const RENOVABLES = new Set(['vigente', 'por_vencer', 'vencida'])
 /** Renovar y recordar por WhatsApp: las usan Ventas e Inicio. */
 export function useAccionesVenta() {
   const { abrirRenovacion } = useNuevaVentaStore()
+  const { plantilla, pago } = useRecordatorioStore()
 
   function renovar(v: VentaFila) {
     if (!v.id || !v.cliente_id || !v.producto_id) return
@@ -34,6 +37,10 @@ export function useAccionesVenta() {
         plataforma: v.plataforma_nombre ?? 'tu servicio',
         fechaFin: fechaCorta(v.fecha_fin),
         diasRestantes: v.dias_restantes ?? diasHasta(v.fecha_fin),
+        precio:
+          v.precio_venta != null ? formatoMoneda(v.precio_venta) : undefined,
+        pago,
+        plantilla,
       })
     )
   }

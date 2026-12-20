@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { z } from 'zod'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -41,7 +41,12 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
-import { useCuentas } from '@/features/cuentas/api'
+import {
+  useCuentas,
+  useOcupacionPerfiles,
+  type Cuenta,
+  type OcupacionPerfil,
+} from '@/features/cuentas/api'
 import {
   METODOS_PAGO,
   type ProductoVenta,
@@ -49,6 +54,7 @@ import {
   useProductosActivos,
 } from '../api'
 import { ClientePicker, type ClienteElegido } from './cliente-picker'
+import { VentaGuardada } from './venta-guardada'
 
 const SIN_CUENTA = 'ninguna'
 
@@ -184,17 +190,37 @@ function FormularioVenta({
 }) {
   const productos = useProductosActivos()
   const cuentas = useCuentas()
+  const ocupacion = useOcupacionPerfiles()
   const crear = useCrearVenta()
+  const [guardada, setGuardada] = useState<{
+    cuenta: Cuenta
+    perfilId: number | null
+    cliente: string
+    telefono: string | null
+  } | null>(null)
 
   const form = useForm<Valores>({
     resolver: zodResolver(esquema),
     defaultValues: valoresIniciales(inicial),
   })
 
-  const [productoId, fechaInicio, cuentaId] = useWatch({
+  const [productoId, fechaInicio, cuentaId, perfilId, cliente] = useWatch({
     control: form.control,
-    name: ['producto_id', 'fecha_inicio', 'cuenta_id'],
+    name: ['producto_id', 'fecha_inicio', 'cuenta_id', 'perfil_id', 'cliente'],
   })
+  const clienteId = cliente?.tipo === 'existente' ? cliente.id : null
+
+  /** Quién usa el perfil, salvo que sea el mismo cliente (renovación). */
+  function ocupante(perfil: number): OcupacionPerfil | null {
+    const o = ocupacion.data?.get(perfil)
+    return o && o.clienteId !== clienteId ? o : null
+  }
+  function perfilesOrdenados(c: Cuenta) {
+    return [...c.perfiles].sort(
+      (a, b) =>
+        Number(ocupante(a.id) !== null) - Number(ocupante(b.id) !== null)
+    )
+  }
 
   const producto = productos.data?.find((p) => String(p.id) === productoId)
 
@@ -273,10 +299,26 @@ function FormularioVenta({
       toast.success(
         inicial?.renovacionDe ? 'Renovación registrada' : 'Venta registrada'
       )
-      onListo()
+      if (cuenta) {
+        setGuardada({
+          cuenta,
+          perfilId: v.perfil_id !== SIN_CUENTA ? Number(v.perfil_id) : null,
+          cliente:
+            v.cliente.tipo === 'existente'
+              ? v.cliente.nombre
+              : v.cliente.nombre.trim(),
+          telefono: v.cliente.telefono || null,
+        })
+      } else {
+        onListo()
+      }
     } catch (error) {
       toast.error(extractErrorMessage(error))
     }
+  }
+
+  if (guardada) {
+    return <VentaGuardada {...guardada} onListo={onListo} />
   }
 
   return (
@@ -426,7 +468,16 @@ function FormularioVenta({
                       value={field.value}
                       onValueChange={(valor) => {
                         field.onChange(valor)
-                        form.setValue('perfil_id', SIN_CUENTA)
+                        const elegida = cuentasDeLaPlataforma.find(
+                          (c) => String(c.id) === valor
+                        )
+                        const libre = elegida?.perfiles.find(
+                          (p) => ocupante(p.id) === null
+                        )
+                        form.setValue(
+                          'perfil_id',
+                          libre ? String(libre.id) : SIN_CUENTA
+                        )
                       }}
                     >
                       <FormControl>
@@ -436,11 +487,18 @@ function FormularioVenta({
                       </FormControl>
                       <SelectContent>
                         <SelectItem value={SIN_CUENTA}>Sin asignar</SelectItem>
-                        {cuentasDeLaPlataforma.map((c) => (
-                          <SelectItem key={c.id} value={String(c.id)}>
-                            {c.correo ?? c.usuario ?? `Cuenta ${c.id}`}
-                          </SelectItem>
-                        ))}
+                        {cuentasDeLaPlataforma.map((c) => {
+                          const libres = c.perfiles.filter(
+                            (p) => ocupante(p.id) === null
+                          ).length
+                          return (
+                            <SelectItem key={c.id} value={String(c.id)}>
+                              {c.correo ?? c.usuario ?? `Cuenta ${c.id}`}
+                              {c.perfiles.length > 0 &&
+                                ` · ${libres === 0 ? 'sin perfiles libres' : libres === 1 ? '1 libre' : `${libres} libres`}`}
+                            </SelectItem>
+                          )
+                        })}
                       </SelectContent>
                     </Select>
                     {cuentasDeLaPlataforma.length === 0 && (
@@ -470,17 +528,34 @@ function FormularioVenta({
                         </FormControl>
                         <SelectContent>
                           <SelectItem value={SIN_CUENTA}>Sin perfil</SelectItem>
-                          {cuenta.perfiles.map((p) => (
-                            <SelectItem key={p.id} value={String(p.id)}>
-                              {p.nombre}
-                            </SelectItem>
-                          ))}
+                          {perfilesOrdenados(cuenta).map((p) => {
+                            const o = ocupante(p.id)
+                            return (
+                              <SelectItem key={p.id} value={String(p.id)}>
+                                {p.nombre} ·{' '}
+                                {o
+                                  ? `Ocupado por ${o.cliente} hasta ${fechaCorta(o.fechaFin)}`
+                                  : 'Libre'}
+                              </SelectItem>
+                            )
+                          })}
                         </SelectContent>
                       </Select>
                     </FormItem>
                   )}
                 />
               )}
+              {perfilId !== SIN_CUENTA &&
+                (() => {
+                  const o = ocupante(Number(perfilId))
+                  return o ? (
+                    <p className='col-span-2 rounded-lg bg-estado-por-vencer-bg px-3 py-2 text-xs text-estado-por-vencer-text'>
+                      Este perfil ya lo usa {o.cliente} hasta el{' '}
+                      {fechaCorta(o.fechaFin)}. Si lo vendes, dos clientes
+                      compartirán el mismo perfil.
+                    </p>
+                  ) : null
+                })()}
             </div>
           )}
 
