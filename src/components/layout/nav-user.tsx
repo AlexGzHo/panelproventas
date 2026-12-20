@@ -1,4 +1,5 @@
 import { ChevronsUpDown, LogOut, Shield, User as UserIcon } from 'lucide-react'
+import { useAuthStore } from '@/stores/auth-store'
 import useDialogState from '@/hooks/use-dialog-state'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -16,7 +17,6 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { SignOutDialog } from '@/components/sign-out-dialog'
-import { useAuthStore } from '@/stores/auth-store'
 
 export function NavUser() {
   const { isMobile } = useSidebar()
@@ -26,13 +26,14 @@ export function NavUser() {
   const nombre = perfil?.nombre || user?.email?.split('@')[0] || 'Usuario'
   const email = user?.email || 'admin@proventas.pe'
   const esAdmin = perfil?.rol === 'admin'
-  const rolTexto = esAdmin ? 'Administrador(a)' : 'Operador(a)'
-  const iniciales = nombre
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('') || 'U'
+  const rolTexto = esAdmin ? 'Admin de la plataforma' : 'Vendedor(a)'
+  const iniciales =
+    nombre
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase())
+      .join('') || 'U'
 
   return (
     <>
@@ -45,7 +46,7 @@ export function NavUser() {
                 className='data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
               >
                 <Avatar className='h-8 w-8 rounded-lg'>
-                  <AvatarFallback className='rounded-lg bg-primary/10 text-primary font-semibold text-xs'>
+                  <AvatarFallback className='rounded-lg bg-primary/10 text-xs font-semibold text-primary'>
                     {iniciales}
                   </AvatarFallback>
                 </Avatar>
@@ -67,7 +68,7 @@ export function NavUser() {
               <DropdownMenuLabel className='p-0 font-normal'>
                 <div className='flex items-center gap-2 px-1 py-1.5 text-start text-sm'>
                   <Avatar className='h-8 w-8 rounded-lg'>
-                    <AvatarFallback className='rounded-lg bg-primary/10 text-primary font-semibold text-xs'>
+                    <AvatarFallback className='rounded-lg bg-primary/10 text-xs font-semibold text-primary'>
                       {iniciales}
                     </AvatarFallback>
                   </Avatar>
@@ -80,7 +81,7 @@ export function NavUser() {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <div className='px-2 py-1.5 text-xs text-muted-foreground flex items-center gap-1.5'>
+              <div className='flex items-center gap-1.5 px-2 py-1.5 text-xs text-muted-foreground'>
                 {esAdmin ? (
                   <Shield className='size-3.5 text-primary' />
                 ) : (
@@ -93,7 +94,7 @@ export function NavUser() {
                 variant='destructive'
                 onClick={() => setOpen(true)}
               >
-                <LogOut className='size-4 mr-2' />
+                <LogOut className='mr-2 size-4' />
                 Cerrar sesión
               </DropdownMenuItem>
             </DropdownMenuContent>

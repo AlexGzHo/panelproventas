@@ -7,19 +7,20 @@ import {
   SidebarRail,
 } from '@/components/ui/sidebar'
 import { AppTitle } from './app-title'
-import { sidebarData } from './data/sidebar-data'
 import { NavGroup } from './nav-group'
 import { NavUser } from './nav-user'
+import { useMenu } from './use-menu'
 
 export function AppSidebar() {
   const { collapsible, variant } = useLayout()
+  const menu = useMenu()
   return (
     <Sidebar collapsible={collapsible} variant={variant}>
       <SidebarHeader>
         <AppTitle />
       </SidebarHeader>
       <SidebarContent>
-        {sidebarData.navGroups.map((props) => (
+        {menu.map((props) => (
           <NavGroup key={props.title} {...props} />
         ))}
       </SidebarContent>

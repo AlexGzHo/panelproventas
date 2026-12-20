@@ -23,6 +23,7 @@ export type Cuenta = {
     id: number
     nombre: string
     color: string | null
+    logoUrl: string | null
     campos: CampoAcceso[]
   }
   proveedor: { id: number; nombre: string; whatsapp: string | null } | null
@@ -33,6 +34,7 @@ export type Plataforma = {
   id: number
   nombre: string
   color: string | null
+  logoUrl?: string | null
   campos: CampoAcceso[]
 }
 
@@ -51,10 +53,11 @@ export function useCuentas() {
         .select(
           `id, correo, usuario, enlace, contrasena_secreto, costo,
            fecha_vencimiento, notas, activo,
-           plataformas ( id, nombre, color, campos_acceso ),
+           plataformas ( id, nombre, color, logo_url, campos_acceso ),
            proveedores ( id, nombre, whatsapp ),
-           cuenta_perfiles ( id, nombre, pin_secreto )`
+           cuenta_perfiles ( id, nombre, pin_secreto, archivado_en )`
         )
+        .is('archivado_en', null)
         .order('fecha_vencimiento', { ascending: true, nullsFirst: false })
         .order('id', { ascending: false })
         .range(0, 999)
@@ -75,6 +78,7 @@ export function useCuentas() {
           id: c.plataformas.id,
           nombre: c.plataformas.nombre,
           color: c.plataformas.color,
+          logoUrl: c.plataformas.logo_url,
           campos: camposDePlataforma(c.plataformas.campos_acceso),
         },
         proveedor: c.proveedores
@@ -84,7 +88,8 @@ export function useCuentas() {
               whatsapp: c.proveedores.whatsapp,
             }
           : null,
-        perfiles: [...c.cuenta_perfiles]
+        perfiles: c.cuenta_perfiles
+          .filter((p) => !p.archivado_en)
           .sort((a, b) => a.id - b.id)
           .map((p) => ({
             id: p.id,
@@ -102,7 +107,7 @@ export function usePlataformasActivas() {
     queryFn: async (): Promise<Plataforma[]> => {
       const { data, error } = await supabase
         .from('plataformas')
-        .select('id, nombre, color, campos_acceso')
+        .select('id, nombre, color, logo_url, campos_acceso')
         .eq('activo', true)
         .order('nombre')
       if (error) throw error
@@ -110,6 +115,7 @@ export function usePlataformasActivas() {
         id: p.id,
         nombre: p.nombre,
         color: p.color,
+        logoUrl: p.logo_url,
         campos: camposDePlataforma(p.campos_acceso),
       }))
     },
@@ -229,6 +235,52 @@ async function idProveedor(nombre: string): Promise<number | null> {
 }
 
 /**
+ * Agrega un perfil a una cuenta. Si ese nombre estaba en la papelera, lo
+ * restaura en vez de crear otro (el nombre no se puede repetir en la cuenta).
+ */
+async function crearORestaurarPerfil(cuentaId: number, nombre: string) {
+  const { data, error } = await supabase
+    .from('cuenta_perfiles')
+    .insert({ cuenta_id: cuentaId, nombre })
+    .select('id')
+    .single()
+  if (!error) return data.id
+  if ((error as { code?: string }).code !== '23505') throw error
+
+  const { data: archivado, error: errorRestaurar } = await supabase
+    .from('cuenta_perfiles')
+    .update({ archivado_en: null })
+    .eq('cuenta_id', cuentaId)
+    .eq('nombre', nombre)
+    .not('archivado_en', 'is', null)
+    .select('id')
+    .maybeSingle()
+  if (errorRestaurar) throw errorRestaurar
+  if (!archivado)
+    throw new Error(`La cuenta ya tiene un perfil llamado «${nombre}».`)
+  return archivado.id
+}
+
+/** Manda una cuenta (con sus perfiles) a la papelera por 30 días. */
+export function useArchivarCuenta() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const { error } = await supabase
+        .from('cuentas')
+        .update({ archivado_en: new Date().toISOString() })
+        .eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: claves.cuentas })
+      void queryClient.invalidateQueries({ queryKey: ['papelera'] })
+      void queryClient.invalidateQueries({ queryKey: ['inicio'] })
+    },
+  })
+}
+
+/**
  * Guarda los cambios de una cuenta: datos, contraseña y perfiles. Los secretos
  * pasan solo por las funciones que los cifran. Un perfil con ventas no se
  * puede borrar: la base lo impide y se avisa.
@@ -263,13 +315,7 @@ export function useEditarCuenta() {
       for (const p of e.perfiles.filter((p) => !p.borrar)) {
         let perfilId = p.id
         if (perfilId === undefined) {
-          const { data, error: errorPerfil } = await supabase
-            .from('cuenta_perfiles')
-            .insert({ cuenta_id: e.id, nombre: p.nombre })
-            .select('id')
-            .single()
-          if (errorPerfil) throw errorPerfil
-          perfilId = data.id
+          perfilId = await crearORestaurarPerfil(e.id, p.nombre)
         } else {
           const { error: errorPerfil } = await supabase
             .from('cuenta_perfiles')
@@ -290,18 +336,12 @@ export function useEditarCuenta() {
         .filter((p) => p.borrar && p.id !== undefined)
         .map((p) => p.id!)
       if (aBorrar.length) {
+        // Los perfiles quitados van a la papelera 30 días: se pueden restaurar
         const { error: errorBorrar } = await supabase
           .from('cuenta_perfiles')
-          .delete()
+          .update({ archivado_en: new Date().toISOString() })
           .in('id', aBorrar)
-        if (errorBorrar) {
-          if ((errorBorrar as { code?: string }).code === '23503') {
-            throw new Error(
-              'Se guardó todo menos el borrado: un perfil tiene ventas y no se puede borrar.'
-            )
-          }
-          throw errorBorrar
-        }
+        if (errorBorrar) throw errorBorrar
       }
     },
     onSettled: () => {

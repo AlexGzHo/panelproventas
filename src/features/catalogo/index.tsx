@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
+import { PlataformaLogo } from '@/components/plataforma-logo'
 import { ETIQUETA_CAMPO } from '@/features/cuentas/campos'
 import {
   TIPOS_CUENTA,
@@ -115,7 +116,7 @@ export function Catalogo() {
         <TabsContent value='plataformas'>
           <Seccion
             titulo='Plataformas'
-            descripcion='Cada una pide solo los datos de acceso que marques'
+            descripcion='Las comunes las publica la plataforma con su logo; también puedes crear las tuyas'
             boton='Nueva plataforma'
             onNuevo={() => setPlataforma({ abierto: true, fila: null })}
             consulta={plataformas}
@@ -130,12 +131,25 @@ export function Catalogo() {
               {plataformas.data?.map((p) => (
                 <Fila
                   key={p.id}
-                  color={p.color}
+                  marca={
+                    <PlataformaLogo
+                      nombre={p.nombre}
+                      color={p.color}
+                      logoUrl={p.logoUrl}
+                    />
+                  }
                   inactivo={!p.activo}
                   titulo={p.nombre}
                   etiquetaInactivo='Inactiva'
-                  detalle={p.campos.map((c) => ETIQUETA_CAMPO[c]).join(', ')}
-                  onEditar={() => setPlataforma({ abierto: true, fila: p })}
+                  detalle={
+                    (p.comun ? 'Común · ' : 'Propia · ') +
+                    p.campos.map((c) => ETIQUETA_CAMPO[c]).join(', ')
+                  }
+                  onEditar={
+                    p.comun
+                      ? undefined
+                      : () => setPlataforma({ abierto: true, fila: p })
+                  }
                 />
               ))}
             </ul>
@@ -278,6 +292,7 @@ function Seccion({
 
 function Fila({
   color,
+  marca,
   inactivo,
   etiquetaInactivo = 'Inactivo',
   titulo,
@@ -286,12 +301,13 @@ function Fila({
   onEditar,
 }: {
   color?: string | null
+  marca?: ReactNode
   inactivo: boolean
   etiquetaInactivo?: string
   titulo: string
   detalle: string
   derecha?: ReactNode
-  onEditar: () => void
+  onEditar?: () => void
 }) {
   return (
     <li
@@ -300,6 +316,7 @@ function Fila({
         inactivo && 'opacity-60'
       )}
     >
+      {marca}
       {color !== undefined && (
         <span
           aria-hidden
@@ -319,14 +336,20 @@ function Fila({
         <p className='truncate text-xs text-muted-foreground'>{detalle}</p>
       </div>
       {derecha}
-      <Button
-        variant='ghost'
-        size='icon'
-        onClick={onEditar}
-        aria-label={`Editar ${titulo}`}
-      >
-        <Pencil className='size-4' />
-      </Button>
+      {onEditar ? (
+        <Button
+          variant='ghost'
+          size='icon'
+          onClick={onEditar}
+          aria-label={`Editar ${titulo}`}
+        >
+          <Pencil className='size-4' />
+        </Button>
+      ) : (
+        <span className='rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground'>
+          Común
+        </span>
+      )}
     </li>
   )
 }

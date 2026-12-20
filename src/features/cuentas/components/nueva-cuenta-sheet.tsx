@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 import { PasswordInput } from '@/components/password-input'
+import { PlataformaLogo } from '@/components/plataforma-logo'
 import { useCrearCuenta, usePlataformasActivas, useProveedores } from '../api'
 import { ETIQUETA_CAMPO } from '../campos'
 import { OrigenCuenta } from './origen-cuenta'
@@ -202,10 +203,11 @@ export function NuevaCuentaSheet({ open, onOpenChange }: Props) {
                       <SelectContent>
                         {plataformas.data?.map((p) => (
                           <SelectItem key={p.id} value={String(p.id)}>
-                            <span
-                              aria-hidden='true'
-                              className='size-2.5 rounded-full'
-                              style={{ backgroundColor: p.color ?? undefined }}
+                            <PlataformaLogo
+                              nombre={p.nombre}
+                              color={p.color}
+                              logoUrl={p.logoUrl}
+                              tamano='xs'
                             />
                             {p.nombre}
                           </SelectItem>

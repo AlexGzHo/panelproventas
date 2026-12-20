@@ -143,6 +143,7 @@ export function useBuscarClientes(busqueda: string) {
       const { data, error } = await supabase
         .from('clientes')
         .select('id, nombre, telefono')
+        .is('archivado_en', null)
         .or(`nombre.ilike.%${q}%,telefono.ilike.%${q}%`)
         .order('nombre')
         .limit(8)

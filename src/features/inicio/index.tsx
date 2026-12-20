@@ -25,6 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
 import { Panel } from '@/components/panel'
+import { PlataformaLogo } from '@/components/plataforma-logo'
 import {
   useCambiarVencimientoCuenta,
   useCuentas,
@@ -398,14 +399,11 @@ function FilaCuenta({ cuenta, hoy }: { cuenta: Cuenta; hoy: string }) {
   return (
     <li className='space-y-2.5 px-6 py-3'>
       <div className='flex items-center gap-3'>
-        <span
-          aria-hidden
-          className='size-2 shrink-0 rounded-full bg-muted-foreground'
-          style={
-            cuenta.plataforma.color
-              ? { backgroundColor: cuenta.plataforma.color }
-              : undefined
-          }
+        <PlataformaLogo
+          nombre={cuenta.plataforma.nombre}
+          color={cuenta.plataforma.color}
+          logoUrl={cuenta.plataforma.logoUrl}
+          tamano='xs'
         />
         <div className='min-w-0 flex-1'>
           <p className='truncate text-sm font-medium'>

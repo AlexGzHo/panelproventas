@@ -19,14 +19,24 @@ import { Route as errors401RouteImport } from './routes/(errors)/401'
 import { Route as authSinAccesoRouteImport } from './routes/(auth)/sin-acceso'
 import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
 import { Route as authResetPasswordRouteImport } from './routes/(auth)/reset-password'
+import { Route as authRegistroRouteImport } from './routes/(auth)/registro'
 import { Route as authLoginRouteImport } from './routes/(auth)/login'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
 import { Route as AuthenticatedVentasIndexRouteImport } from './routes/_authenticated/ventas/index'
 import { Route as AuthenticatedReportesIndexRouteImport } from './routes/_authenticated/reportes/index'
+import { Route as AuthenticatedPapeleraIndexRouteImport } from './routes/_authenticated/papelera/index'
+import { Route as AuthenticatedNegocioIndexRouteImport } from './routes/_authenticated/negocio/index'
+import { Route as AuthenticatedMiSuscripcionIndexRouteImport } from './routes/_authenticated/mi-suscripcion/index'
+import { Route as AuthenticatedIncidenciasIndexRouteImport } from './routes/_authenticated/incidencias/index'
 import { Route as AuthenticatedCuentasIndexRouteImport } from './routes/_authenticated/cuentas/index'
 import { Route as AuthenticatedClientesIndexRouteImport } from './routes/_authenticated/clientes/index'
 import { Route as AuthenticatedCatalogoIndexRouteImport } from './routes/_authenticated/catalogo/index'
+import { Route as AuthenticatedAvisosIndexRouteImport } from './routes/_authenticated/avisos/index'
+import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
+import { Route as AuthenticatedAdminPlataformasIndexRouteImport } from './routes/_authenticated/admin/plataformas/index'
+import { Route as AuthenticatedAdminPagosIndexRouteImport } from './routes/_authenticated/admin/pagos/index'
+import { Route as AuthenticatedAdminConfiguracionIndexRouteImport } from './routes/_authenticated/admin/configuracion/index'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -77,6 +87,11 @@ const authResetPasswordRoute = authResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const authRegistroRoute = authRegistroRouteImport.update({
+  id: '/(auth)/registro',
+  path: '/registro',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const authLoginRoute = authLoginRouteImport.update({
   id: '/(auth)/login',
   path: '/login',
@@ -99,6 +114,30 @@ const AuthenticatedReportesIndexRoute =
     path: '/reportes/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPapeleraIndexRoute =
+  AuthenticatedPapeleraIndexRouteImport.update({
+    id: '/papelera/',
+    path: '/papelera/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedNegocioIndexRoute =
+  AuthenticatedNegocioIndexRouteImport.update({
+    id: '/negocio/',
+    path: '/negocio/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMiSuscripcionIndexRoute =
+  AuthenticatedMiSuscripcionIndexRouteImport.update({
+    id: '/mi-suscripcion/',
+    path: '/mi-suscripcion/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedIncidenciasIndexRoute =
+  AuthenticatedIncidenciasIndexRouteImport.update({
+    id: '/incidencias/',
+    path: '/incidencias/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCuentasIndexRoute =
   AuthenticatedCuentasIndexRouteImport.update({
     id: '/cuentas/',
@@ -117,10 +156,39 @@ const AuthenticatedCatalogoIndexRoute =
     path: '/catalogo/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAvisosIndexRoute =
+  AuthenticatedAvisosIndexRouteImport.update({
+    id: '/avisos/',
+    path: '/avisos/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedErrorsErrorRoute =
   AuthenticatedErrorsErrorRouteImport.update({
     id: '/errors/$error',
     path: '/errors/$error',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminPlataformasIndexRoute =
+  AuthenticatedAdminPlataformasIndexRouteImport.update({
+    id: '/admin/plataformas/',
+    path: '/admin/plataformas/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminPagosIndexRoute =
+  AuthenticatedAdminPagosIndexRouteImport.update({
+    id: '/admin/pagos/',
+    path: '/admin/pagos/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminConfiguracionIndexRoute =
+  AuthenticatedAdminConfiguracionIndexRouteImport.update({
+    id: '/admin/configuracion/',
+    path: '/admin/configuracion/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
@@ -128,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/forgot-password': typeof authForgotPasswordRoute
   '/login': typeof authLoginRoute
+  '/registro': typeof authRegistroRoute
   '/reset-password': typeof authResetPasswordRoute
   '/sign-in': typeof authSignInRoute
   '/sin-acceso': typeof authSinAccesoRoute
@@ -137,15 +206,25 @@ export interface FileRoutesByFullPath {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
+  '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/avisos/': typeof AuthenticatedAvisosIndexRoute
   '/catalogo/': typeof AuthenticatedCatalogoIndexRoute
   '/clientes/': typeof AuthenticatedClientesIndexRoute
   '/cuentas/': typeof AuthenticatedCuentasIndexRoute
+  '/incidencias/': typeof AuthenticatedIncidenciasIndexRoute
+  '/mi-suscripcion/': typeof AuthenticatedMiSuscripcionIndexRoute
+  '/negocio/': typeof AuthenticatedNegocioIndexRoute
+  '/papelera/': typeof AuthenticatedPapeleraIndexRoute
   '/reportes/': typeof AuthenticatedReportesIndexRoute
   '/ventas/': typeof AuthenticatedVentasIndexRoute
+  '/admin/configuracion/': typeof AuthenticatedAdminConfiguracionIndexRoute
+  '/admin/pagos/': typeof AuthenticatedAdminPagosIndexRoute
+  '/admin/plataformas/': typeof AuthenticatedAdminPlataformasIndexRoute
 }
 export interface FileRoutesByTo {
   '/forgot-password': typeof authForgotPasswordRoute
   '/login': typeof authLoginRoute
+  '/registro': typeof authRegistroRoute
   '/reset-password': typeof authResetPasswordRoute
   '/sign-in': typeof authSignInRoute
   '/sin-acceso': typeof authSinAccesoRoute
@@ -156,17 +235,27 @@ export interface FileRoutesByTo {
   '/503': typeof errors503Route
   '/': typeof AuthenticatedIndexRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
+  '/admin': typeof AuthenticatedAdminIndexRoute
+  '/avisos': typeof AuthenticatedAvisosIndexRoute
   '/catalogo': typeof AuthenticatedCatalogoIndexRoute
   '/clientes': typeof AuthenticatedClientesIndexRoute
   '/cuentas': typeof AuthenticatedCuentasIndexRoute
+  '/incidencias': typeof AuthenticatedIncidenciasIndexRoute
+  '/mi-suscripcion': typeof AuthenticatedMiSuscripcionIndexRoute
+  '/negocio': typeof AuthenticatedNegocioIndexRoute
+  '/papelera': typeof AuthenticatedPapeleraIndexRoute
   '/reportes': typeof AuthenticatedReportesIndexRoute
   '/ventas': typeof AuthenticatedVentasIndexRoute
+  '/admin/configuracion': typeof AuthenticatedAdminConfiguracionIndexRoute
+  '/admin/pagos': typeof AuthenticatedAdminPagosIndexRoute
+  '/admin/plataformas': typeof AuthenticatedAdminPlataformasIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
   '/(auth)/login': typeof authLoginRoute
+  '/(auth)/registro': typeof authRegistroRoute
   '/(auth)/reset-password': typeof authResetPasswordRoute
   '/(auth)/sign-in': typeof authSignInRoute
   '/(auth)/sin-acceso': typeof authSinAccesoRoute
@@ -177,11 +266,20 @@ export interface FileRoutesById {
   '/(errors)/503': typeof errors503Route
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
+  '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/_authenticated/avisos/': typeof AuthenticatedAvisosIndexRoute
   '/_authenticated/catalogo/': typeof AuthenticatedCatalogoIndexRoute
   '/_authenticated/clientes/': typeof AuthenticatedClientesIndexRoute
   '/_authenticated/cuentas/': typeof AuthenticatedCuentasIndexRoute
+  '/_authenticated/incidencias/': typeof AuthenticatedIncidenciasIndexRoute
+  '/_authenticated/mi-suscripcion/': typeof AuthenticatedMiSuscripcionIndexRoute
+  '/_authenticated/negocio/': typeof AuthenticatedNegocioIndexRoute
+  '/_authenticated/papelera/': typeof AuthenticatedPapeleraIndexRoute
   '/_authenticated/reportes/': typeof AuthenticatedReportesIndexRoute
   '/_authenticated/ventas/': typeof AuthenticatedVentasIndexRoute
+  '/_authenticated/admin/configuracion/': typeof AuthenticatedAdminConfiguracionIndexRoute
+  '/_authenticated/admin/pagos/': typeof AuthenticatedAdminPagosIndexRoute
+  '/_authenticated/admin/plataformas/': typeof AuthenticatedAdminPlataformasIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -189,6 +287,7 @@ export interface FileRouteTypes {
     | '/'
     | '/forgot-password'
     | '/login'
+    | '/registro'
     | '/reset-password'
     | '/sign-in'
     | '/sin-acceso'
@@ -198,15 +297,25 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/errors/$error'
+    | '/admin/'
+    | '/avisos/'
     | '/catalogo/'
     | '/clientes/'
     | '/cuentas/'
+    | '/incidencias/'
+    | '/mi-suscripcion/'
+    | '/negocio/'
+    | '/papelera/'
     | '/reportes/'
     | '/ventas/'
+    | '/admin/configuracion/'
+    | '/admin/pagos/'
+    | '/admin/plataformas/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/forgot-password'
     | '/login'
+    | '/registro'
     | '/reset-password'
     | '/sign-in'
     | '/sin-acceso'
@@ -217,16 +326,26 @@ export interface FileRouteTypes {
     | '/503'
     | '/'
     | '/errors/$error'
+    | '/admin'
+    | '/avisos'
     | '/catalogo'
     | '/clientes'
     | '/cuentas'
+    | '/incidencias'
+    | '/mi-suscripcion'
+    | '/negocio'
+    | '/papelera'
     | '/reportes'
     | '/ventas'
+    | '/admin/configuracion'
+    | '/admin/pagos'
+    | '/admin/plataformas'
   id:
     | '__root__'
     | '/_authenticated'
     | '/(auth)/forgot-password'
     | '/(auth)/login'
+    | '/(auth)/registro'
     | '/(auth)/reset-password'
     | '/(auth)/sign-in'
     | '/(auth)/sin-acceso'
@@ -237,17 +356,27 @@ export interface FileRouteTypes {
     | '/(errors)/503'
     | '/_authenticated/'
     | '/_authenticated/errors/$error'
+    | '/_authenticated/admin/'
+    | '/_authenticated/avisos/'
     | '/_authenticated/catalogo/'
     | '/_authenticated/clientes/'
     | '/_authenticated/cuentas/'
+    | '/_authenticated/incidencias/'
+    | '/_authenticated/mi-suscripcion/'
+    | '/_authenticated/negocio/'
+    | '/_authenticated/papelera/'
     | '/_authenticated/reportes/'
     | '/_authenticated/ventas/'
+    | '/_authenticated/admin/configuracion/'
+    | '/_authenticated/admin/pagos/'
+    | '/_authenticated/admin/plataformas/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   authForgotPasswordRoute: typeof authForgotPasswordRoute
   authLoginRoute: typeof authLoginRoute
+  authRegistroRoute: typeof authRegistroRoute
   authResetPasswordRoute: typeof authResetPasswordRoute
   authSignInRoute: typeof authSignInRoute
   authSinAccesoRoute: typeof authSinAccesoRoute
@@ -330,6 +459,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(auth)/registro': {
+      id: '/(auth)/registro'
+      path: '/registro'
+      fullPath: '/registro'
+      preLoaderRoute: typeof authRegistroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/(auth)/login': {
       id: '/(auth)/login'
       path: '/login'
@@ -358,6 +494,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReportesIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/papelera/': {
+      id: '/_authenticated/papelera/'
+      path: '/papelera'
+      fullPath: '/papelera/'
+      preLoaderRoute: typeof AuthenticatedPapeleraIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/negocio/': {
+      id: '/_authenticated/negocio/'
+      path: '/negocio'
+      fullPath: '/negocio/'
+      preLoaderRoute: typeof AuthenticatedNegocioIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/mi-suscripcion/': {
+      id: '/_authenticated/mi-suscripcion/'
+      path: '/mi-suscripcion'
+      fullPath: '/mi-suscripcion/'
+      preLoaderRoute: typeof AuthenticatedMiSuscripcionIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/incidencias/': {
+      id: '/_authenticated/incidencias/'
+      path: '/incidencias'
+      fullPath: '/incidencias/'
+      preLoaderRoute: typeof AuthenticatedIncidenciasIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/cuentas/': {
       id: '/_authenticated/cuentas/'
       path: '/cuentas'
@@ -379,11 +543,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCatalogoIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/avisos/': {
+      id: '/_authenticated/avisos/'
+      path: '/avisos'
+      fullPath: '/avisos/'
+      preLoaderRoute: typeof AuthenticatedAvisosIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/': {
+      id: '/_authenticated/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/errors/$error': {
       id: '/_authenticated/errors/$error'
       path: '/errors/$error'
       fullPath: '/errors/$error'
       preLoaderRoute: typeof AuthenticatedErrorsErrorRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/plataformas/': {
+      id: '/_authenticated/admin/plataformas/'
+      path: '/admin/plataformas'
+      fullPath: '/admin/plataformas/'
+      preLoaderRoute: typeof AuthenticatedAdminPlataformasIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/pagos/': {
+      id: '/_authenticated/admin/pagos/'
+      path: '/admin/pagos'
+      fullPath: '/admin/pagos/'
+      preLoaderRoute: typeof AuthenticatedAdminPagosIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/configuracion/': {
+      id: '/_authenticated/admin/configuracion/'
+      path: '/admin/configuracion'
+      fullPath: '/admin/configuracion/'
+      preLoaderRoute: typeof AuthenticatedAdminConfiguracionIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
   }
@@ -392,21 +591,41 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
+  AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
+  AuthenticatedAvisosIndexRoute: typeof AuthenticatedAvisosIndexRoute
   AuthenticatedCatalogoIndexRoute: typeof AuthenticatedCatalogoIndexRoute
   AuthenticatedClientesIndexRoute: typeof AuthenticatedClientesIndexRoute
   AuthenticatedCuentasIndexRoute: typeof AuthenticatedCuentasIndexRoute
+  AuthenticatedIncidenciasIndexRoute: typeof AuthenticatedIncidenciasIndexRoute
+  AuthenticatedMiSuscripcionIndexRoute: typeof AuthenticatedMiSuscripcionIndexRoute
+  AuthenticatedNegocioIndexRoute: typeof AuthenticatedNegocioIndexRoute
+  AuthenticatedPapeleraIndexRoute: typeof AuthenticatedPapeleraIndexRoute
   AuthenticatedReportesIndexRoute: typeof AuthenticatedReportesIndexRoute
   AuthenticatedVentasIndexRoute: typeof AuthenticatedVentasIndexRoute
+  AuthenticatedAdminConfiguracionIndexRoute: typeof AuthenticatedAdminConfiguracionIndexRoute
+  AuthenticatedAdminPagosIndexRoute: typeof AuthenticatedAdminPagosIndexRoute
+  AuthenticatedAdminPlataformasIndexRoute: typeof AuthenticatedAdminPlataformasIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
+  AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+  AuthenticatedAvisosIndexRoute: AuthenticatedAvisosIndexRoute,
   AuthenticatedCatalogoIndexRoute: AuthenticatedCatalogoIndexRoute,
   AuthenticatedClientesIndexRoute: AuthenticatedClientesIndexRoute,
   AuthenticatedCuentasIndexRoute: AuthenticatedCuentasIndexRoute,
+  AuthenticatedIncidenciasIndexRoute: AuthenticatedIncidenciasIndexRoute,
+  AuthenticatedMiSuscripcionIndexRoute: AuthenticatedMiSuscripcionIndexRoute,
+  AuthenticatedNegocioIndexRoute: AuthenticatedNegocioIndexRoute,
+  AuthenticatedPapeleraIndexRoute: AuthenticatedPapeleraIndexRoute,
   AuthenticatedReportesIndexRoute: AuthenticatedReportesIndexRoute,
   AuthenticatedVentasIndexRoute: AuthenticatedVentasIndexRoute,
+  AuthenticatedAdminConfiguracionIndexRoute:
+    AuthenticatedAdminConfiguracionIndexRoute,
+  AuthenticatedAdminPagosIndexRoute: AuthenticatedAdminPagosIndexRoute,
+  AuthenticatedAdminPlataformasIndexRoute:
+    AuthenticatedAdminPlataformasIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -416,6 +635,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   authForgotPasswordRoute: authForgotPasswordRoute,
   authLoginRoute: authLoginRoute,
+  authRegistroRoute: authRegistroRoute,
   authResetPasswordRoute: authResetPasswordRoute,
   authSignInRoute: authSignInRoute,
   authSinAccesoRoute: authSinAccesoRoute,

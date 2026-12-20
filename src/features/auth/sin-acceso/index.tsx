@@ -28,8 +28,8 @@ export function SinAcceso() {
           <span className='font-medium text-foreground'>
             {user?.email ?? 'este usuario'}
           </span>
-          , pero todavía no está activado en el panel. Pide a la administradora
-          que active tu usuario y vuelve a entrar.
+          , pero este usuario está desactivado. Escribe a la administración de
+          la plataforma para revisarlo.
         </p>
       </div>
       <Button

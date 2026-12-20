@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  Siren,
   ChevronDown,
   ArrowLeftRight,
   Copy,
@@ -18,6 +19,8 @@ import { extractErrorMessage } from '@/lib/handle-server-error'
 import { cn } from '@/lib/utils'
 import { normalizarTelefono } from '@/lib/whatsapp'
 import { Button } from '@/components/ui/button'
+import { PlataformaLogo } from '@/components/plataforma-logo'
+import { NuevaIncidenciaDialog } from '@/features/incidencias/components/nueva-incidencia-dialog'
 import { type Cuenta, type UsoCuenta, verCredenciales } from '../api'
 import {
   CAMPO_SECRETO,
@@ -158,6 +161,7 @@ export function FichaCuenta({
   onCambiar: (uso: UsoCuenta) => void
 }) {
   const [verUsos, setVerUsos] = useState(false)
+  const [reportando, setReportando] = useState(false)
   const campos = cuenta.plataforma.campos
   const camposCuenta = campos.filter((c) => c !== 'perfil' && c !== 'pin')
   const usaPerfiles = campos.includes('perfil')
@@ -257,10 +261,11 @@ export function FichaCuenta({
     >
       <header className='flex flex-wrap items-start justify-between gap-3 p-5 pb-4'>
         <div className='flex min-w-0 items-center gap-3'>
-          <span
-            aria-hidden='true'
-            className='size-9 shrink-0 rounded-lg border'
-            style={{ backgroundColor: cuenta.plataforma.color ?? undefined }}
+          <PlataformaLogo
+            nombre={cuenta.plataforma.nombre}
+            color={cuenta.plataforma.color}
+            logoUrl={cuenta.plataforma.logoUrl}
+            tamano='md'
           />
           <div className='min-w-0'>
             <h3 className='font-heading truncate text-base font-semibold tracking-tight'>
@@ -284,11 +289,28 @@ export function FichaCuenta({
             variant='ghost'
             size='icon'
             className='size-9'
+            onClick={() => setReportando(true)}
+            aria-label={`Reportar un problema con la cuenta de ${cuenta.plataforma.nombre}`}
+            title='Reportar un problema'
+          >
+            <Siren className='size-4' />
+          </Button>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='size-9'
             onClick={onEditar}
             aria-label={`Editar la cuenta de ${cuenta.plataforma.nombre}`}
           >
             <Pencil className='size-4' />
           </Button>
+          {reportando && (
+            <NuevaIncidenciaDialog
+              abierto
+              cuentaId={cuenta.id}
+              onOpenChange={(abierto) => !abierto && setReportando(false)}
+            />
+          )}
         </div>
       </header>
 

@@ -1,8 +1,8 @@
 import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
-import { useRecordatorioStore } from '@/stores/recordatorio-store'
-import { diasHasta, fechaCorta, hoyEnLima } from '@/lib/fechas'
-import { formatoMoneda } from '@/lib/formato'
-import { enlaceWhatsApp, mensajeRecordatorio } from '@/lib/whatsapp'
+import { diasHasta, hoyEnLima } from '@/lib/fechas'
+import { renderizarAviso } from '@/lib/plantilla-aviso'
+import { enlaceWhatsApp } from '@/lib/whatsapp'
+import { usePlantillaAvisos } from '@/features/avisos/api'
 import type { VentaFila } from './api'
 
 /** Estados en los que una venta se puede renovar o recordar. */
@@ -11,7 +11,7 @@ export const RENOVABLES = new Set(['vigente', 'por_vencer', 'vencida'])
 /** Renovar y recordar por WhatsApp: las usan Ventas e Inicio. */
 export function useAccionesVenta() {
   const { abrirRenovacion } = useNuevaVentaStore()
-  const { plantilla, pago } = useRecordatorioStore()
+  const { plantilla, pago, vendedor } = usePlantillaAvisos()
 
   function renovar(v: VentaFila) {
     if (!v.id || !v.cliente_id || !v.producto_id) return
@@ -32,15 +32,14 @@ export function useAccionesVenta() {
     if (!v.fecha_fin || !v.cliente_nombre) return null
     return enlaceWhatsApp(
       v.cliente_telefono,
-      mensajeRecordatorio({
+      renderizarAviso(plantilla, {
         cliente: v.cliente_nombre,
         plataforma: v.plataforma_nombre ?? 'tu servicio',
-        fechaFin: fechaCorta(v.fecha_fin),
-        diasRestantes: v.dias_restantes ?? diasHasta(v.fecha_fin),
-        precio:
-          v.precio_venta != null ? formatoMoneda(v.precio_venta) : undefined,
+        fechaFin: v.fecha_fin,
+        dias: v.dias_restantes ?? diasHasta(v.fecha_fin),
+        precio: v.precio_venta,
         pago,
-        plantilla,
+        vendedor,
       })
     )
   }

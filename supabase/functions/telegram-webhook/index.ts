@@ -85,6 +85,7 @@ Deno.serve(async (req) => {
 
     await enviarTelegram(TOKEN, chatId, AYUDA)
   } catch (e) {
+    // eslint-disable-next-line no-console
     console.error('telegram-webhook', e)
   }
   return new Response('ok')

@@ -37,9 +37,11 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '@/components/empty-state'
+import { TelegramCliente } from '@/features/avisos/components/telegram-cliente'
 import { RENOVABLES, useAccionesVenta } from '@/features/ventas/acciones'
 import { EstadoBadge } from '@/features/ventas/components/estado-badge'
 import {
+  useArchivarCliente,
   useEditarCliente,
   useHistorialCliente,
   type ClienteResumen,
@@ -136,8 +138,20 @@ function Ficha({
       </SheetHeader>
 
       <div className='flex-1 space-y-6 overflow-y-auto p-6'>
+        {!editando && (
+          <TelegramCliente
+            clienteId={cliente.id}
+            nombre={cliente.nombre}
+            telefono={cliente.telefono}
+            vinculado={cliente.telegramVinculado}
+          />
+        )}
         {editando ? (
-          <EditarCliente cliente={cliente} onListo={() => setEditando(false)} />
+          <EditarCliente
+            cliente={cliente}
+            onListo={() => setEditando(false)}
+            onArchivado={onCerrar}
+          />
         ) : (
           <>
             <dl className='grid grid-cols-3 gap-3'>
@@ -258,11 +272,14 @@ const esquema = z.object({
 function EditarCliente({
   cliente,
   onListo,
+  onArchivado,
 }: {
   cliente: ClienteResumen
+  onArchivado: () => void
   onListo: () => void
 }) {
   const editar = useEditarCliente()
+  const archivar = useArchivarCliente()
   const form = useForm<z.infer<typeof esquema>>({
     resolver: zodResolver(esquema),
     defaultValues: {
@@ -350,7 +367,25 @@ function EditarCliente({
             </FormItem>
           )}
         />
-        <div className='flex justify-end gap-2'>
+        <div className='flex flex-wrap justify-end gap-2'>
+          <Button
+            type='button'
+            variant='ghost'
+            className='me-auto text-destructive'
+            disabled={archivar.isPending}
+            onClick={() =>
+              archivar.mutate(cliente.id, {
+                onSuccess: () => {
+                  toast.success(`${cliente.nombre} está en la papelera`, {
+                    description: 'Puedes restaurarlo en los próximos 30 días.',
+                  })
+                  onArchivado()
+                },
+              })
+            }
+          >
+            Mandar a la papelera
+          </Button>
           <Button type='button' variant='ghost' onClick={onListo}>
             Cancelar
           </Button>

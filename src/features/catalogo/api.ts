@@ -14,8 +14,11 @@ export type PlataformaCatalogo = {
   id: number
   nombre: string
   color: string | null
+  logoUrl: string | null
   activo: boolean
   campos: CampoAcceso[]
+  /** Común: la publica la administración y la ven todos los negocios. */
+  comun: boolean
 }
 
 export type ProductoCatalogo = {
@@ -40,21 +43,33 @@ export type ProveedorCatalogo = {
   cuentas: number
 }
 
-export function usePlataformasCatalogo() {
+export function usePlataformasCatalogo(
+  opciones: { soloComunes?: boolean } = {}
+) {
   return useQuery({
-    queryKey: ['catalogo', 'plataformas'],
+    queryKey: [
+      'catalogo',
+      'plataformas',
+      opciones.soloComunes ? 'comunes' : 'todas',
+    ],
     queryFn: async (): Promise<PlataformaCatalogo[]> => {
-      const { data, error } = await supabase
+      let consulta = supabase
         .from('plataformas')
-        .select('id, nombre, color, activo, campos_acceso')
+        .select(
+          'id, nombre, color, logo_url, activo, campos_acceso, negocio_id'
+        )
         .order('nombre')
+      if (opciones.soloComunes) consulta = consulta.is('negocio_id', null)
+      const { data, error } = await consulta
       if (error) throw error
       return (data ?? []).map((p) => ({
         id: p.id,
         nombre: p.nombre,
         color: p.color,
+        logoUrl: p.logo_url,
         activo: p.activo,
         campos: camposDePlataforma(p.campos_acceso),
+        comun: p.negocio_id === null,
       }))
     },
   })
@@ -131,7 +146,10 @@ function useInvalidarCatalogo() {
   }
 }
 
-function errorAmigable(error: { code?: string }) {
+function errorAmigable(error: { code?: string; message?: string }) {
+  if (error.code === '23505' && !/duplicate key/i.test(error.message ?? '')) {
+    return new Error(error.message)
+  }
   if (error.code === '23505') return new Error('Ya existe uno con ese nombre.')
   return error
 }
@@ -143,10 +161,19 @@ export function useGuardarPlataforma() {
       id,
       ...datos
     }: Omit<TablesInsert<'plataformas'>, 'id'> & { id?: number }) => {
-      const { error } = id
-        ? await supabase.from('plataformas').update(datos).eq('id', id)
-        : await supabase.from('plataformas').insert(datos)
+      const { data, error } = id
+        ? await supabase
+            .from('plataformas')
+            .update(datos)
+            .eq('id', id)
+            .select('id')
+        : await supabase.from('plataformas').insert(datos).select('id')
       if (error) throw errorAmigable(error)
+      if (!data?.length) {
+        throw new Error(
+          'Esta plataforma es común: solo la administración puede cambiarla.'
+        )
+      }
     },
     onSuccess: invalidar,
   })

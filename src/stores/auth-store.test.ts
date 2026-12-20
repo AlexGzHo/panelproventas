@@ -1,7 +1,7 @@
 import type { Session, User } from '@supabase/supabase-js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useAuthStore } from './auth-store'
 import { supabase } from '@/lib/supabase'
+import { useAuthStore } from './auth-store'
 
 vi.mock('@/lib/supabase', () => ({
   supabase: {
@@ -55,6 +55,8 @@ describe('useAuthStore', () => {
       rol: 'admin',
       activo: true,
       creado_en: '2026-11-11T00:00:00Z',
+      negocio_id: 1,
+      soporte_negocio_id: null,
     }
 
     useAuthStore.getState().setPerfil(mockPerfil)
@@ -74,6 +76,8 @@ describe('useAuthStore', () => {
         rol: 'admin',
         activo: true,
         creado_en: '',
+        negocio_id: 1,
+        soporte_negocio_id: null,
       },
     })
 

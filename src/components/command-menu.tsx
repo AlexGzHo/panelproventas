@@ -1,6 +1,7 @@
 import React from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowRight, Laptop, Moon, Plus, Sun } from 'lucide-react'
+import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
 import { useSearch } from '@/context/search-provider'
 import { useTheme } from '@/context/theme-provider'
 import {
@@ -12,12 +13,12 @@ import {
   CommandList,
   CommandSeparator,
 } from '@/components/ui/command'
-import { sidebarData } from './layout/data/sidebar-data'
+import { useMenu } from './layout/use-menu'
 import { ScrollArea } from './ui/scroll-area'
-import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
 
 export function CommandMenu() {
   const navigate = useNavigate()
+  const menu = useMenu()
   const { setTheme } = useTheme()
   const { open, setOpen } = useSearch()
   const { openNuevaVenta } = useNuevaVentaStore()
@@ -46,13 +47,15 @@ export function CommandMenu() {
                 <Plus className='size-3 text-primary' />
               </div>
               <span className='font-medium'>+ Nueva venta</span>
-              <kbd className='ml-auto font-mono text-[10px] text-muted-foreground'>N</kbd>
+              <kbd className='ml-auto font-mono text-[10px] text-muted-foreground'>
+                N
+              </kbd>
             </CommandItem>
           </CommandGroup>
 
           <CommandSeparator />
 
-          {sidebarData.navGroups.map((group) => (
+          {menu.map((group) => (
             <CommandGroup key={group.title} heading={group.title}>
               {group.items.map((navItem, i) => {
                 if (navItem.url)

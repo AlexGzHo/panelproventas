@@ -6,9 +6,15 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { BrandMark } from '@/components/brand/brand-mark'
+import { useSuscripcion } from '@/features/suscripcion/api'
 
 export function AppTitle() {
   const { setOpenMobile } = useSidebar()
+  const { data: s } = useSuscripcion()
+  const subtitulo =
+    s?.es_admin && !s.en_soporte
+      ? 'Administración'
+      : (s?.negocio_nombre ?? 'Panel de suscripciones')
 
   return (
     <SidebarMenu>
@@ -25,7 +31,7 @@ export function AppTitle() {
                 Proventas
               </span>
               <span className='truncate text-xs text-muted-foreground'>
-                Panel de suscripciones
+                {subtitulo}
               </span>
             </div>
           </Link>

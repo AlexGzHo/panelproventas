@@ -31,6 +31,25 @@ describe('handleServerError', () => {
     )
   })
 
+  it('shows messages written by the database in Spanish', () => {
+    handleServerError({
+      code: '42501',
+      message: 'Solo el dueño puede cambiar el nombre del negocio',
+    })
+    expect(toastError).toHaveBeenCalledWith(
+      'Solo el dueño puede cambiar el nombre del negocio'
+    )
+
+    handleServerError({
+      code: '42501',
+      message:
+        'new row violates row-level security policy for table "clientes"',
+    })
+    expect(toastError).toHaveBeenLastCalledWith(
+      'No se pudo guardar: tu panel está en solo lectura o no tienes permiso para esto. Revisa «Mi suscripción».'
+    )
+  })
+
   it('translates code 23505 unique constraint violation to Spanish', () => {
     handleServerError({ code: '23505' })
     expect(toastError).toHaveBeenCalledWith(

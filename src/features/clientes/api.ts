@@ -16,6 +16,7 @@ export type ClienteResumen = {
   compras: number
   total: number
   ultimaVenta: string | null
+  telegramVinculado: boolean
 }
 
 export function useClientes(filtros: { busqueda: string; pagina: number }) {
@@ -27,9 +28,10 @@ export function useClientes(filtros: { busqueda: string; pagina: number }) {
       let consulta = supabase
         .from('clientes')
         .select(
-          'id, nombre, telefono, email, notas, suscripciones ( precio_venta, fecha_venta, anulada )',
+          'id, nombre, telefono, email, notas, telegram_chat_id, suscripciones ( precio_venta, fecha_venta, anulada )',
           { count: 'exact' }
         )
+        .is('archivado_en', null)
         .order('nombre')
         .range(desde, desde + POR_PAGINA - 1)
       const q = limpiarBusqueda(filtros.busqueda)
@@ -45,6 +47,7 @@ export function useClientes(filtros: { busqueda: string; pagina: number }) {
           telefono: c.telefono,
           email: c.email,
           notas: c.notas,
+          telegramVinculado: c.telegram_chat_id !== null,
           compras: validas.length,
           total: validas.reduce((suma, s) => suma + Number(s.precio_venta), 0),
           ultimaVenta: validas.reduce<string | null>(
@@ -98,6 +101,25 @@ export function useEditarCliente() {
       void queryClient.invalidateQueries({ queryKey: ['clientes'] })
       void queryClient.invalidateQueries({ queryKey: ['ventas'] })
       void queryClient.invalidateQueries({ queryKey: ['inicio'] })
+    },
+  })
+}
+
+/** Manda un cliente a la papelera por 30 días (sus ventas se quedan). */
+export function useArchivarCliente() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const { error } = await supabase
+        .from('clientes')
+        .update({ archivado_en: new Date().toISOString() })
+        .eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () => {
+      for (const clave of ['clientes', 'papelera', 'inicio']) {
+        void queryClient.invalidateQueries({ queryKey: [clave] })
+      }
     },
   })
 }

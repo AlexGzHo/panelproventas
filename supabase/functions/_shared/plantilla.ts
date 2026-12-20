@@ -9,10 +9,22 @@ export const CAMPOS_AVISO = [
   { clave: '{cliente}', ayuda: 'primer nombre del cliente', ejemplo: 'Carla' },
   { clave: '{plataforma}', ayuda: 'Netflix, ChatGPT…', ejemplo: 'Netflix' },
   { clave: '{fecha}', ayuda: 'día en que vence', ejemplo: '23/12/2026' },
-  { clave: '{dias}', ayuda: '«te quedan 3 días», «es hoy»…', ejemplo: 'te quedan 3 días' },
+  {
+    clave: '{dias}',
+    ayuda: '«te quedan 3 días», «es hoy»…',
+    ejemplo: 'te quedan 3 días',
+  },
   { clave: '{precio}', ayuda: 'precio de la venta', ejemplo: 'S/ 15.00' },
-  { clave: '{pago}', ayuda: 'cómo te pagan (Yape, Plin…)', ejemplo: 'Yape al 999 888 777' },
-  { clave: '{vendedor}', ayuda: 'tu nombre o el de tu negocio', ejemplo: 'Vero Streaming' },
+  {
+    clave: '{pago}',
+    ayuda: 'cómo te pagan (Yape, Plin…)',
+    ejemplo: 'Yape al 999 888 777',
+  },
+  {
+    clave: '{vendedor}',
+    ayuda: 'tu nombre o el de tu negocio',
+    ejemplo: 'Vero Streaming',
+  },
 ] as const
 
 export interface DatosAviso {
@@ -41,18 +53,26 @@ export function fechaDiaMesAnio(iso: string) {
 }
 
 export function precioSoles(monto: number | null | undefined) {
-  if (monto === null || monto === undefined || Number.isNaN(Number(monto))) return ''
+  if (monto === null || monto === undefined || Number.isNaN(Number(monto)))
+    return ''
   return `S/ ${Number(monto).toFixed(2)}`
 }
 
 /** Arma el mensaje con los datos del cliente. Acepta también {nombre} y {vence}. */
-export function renderizarAviso(plantilla: string | null | undefined, datos: DatosAviso) {
+export function renderizarAviso(
+  plantilla: string | null | undefined,
+  datos: DatosAviso
+) {
   const nombre = datos.cliente.trim().split(/\s+/)[0] || datos.cliente.trim()
   const fecha = fechaDiaMesAnio(datos.fechaFin)
   const precio = precioSoles(datos.precio)
   const pago = datos.pago?.trim() || 'Yape o Plin'
   const vence =
-    datos.dias < 0 ? `venció el ${fecha}` : datos.dias === 0 ? 'vence hoy' : `vence el ${fecha}`
+    datos.dias < 0
+      ? `venció el ${fecha}`
+      : datos.dias === 0
+        ? 'vence hoy'
+        : `vence el ${fecha}`
   const valores: Record<string, string> = {
     cliente: nombre,
     nombre,
@@ -74,7 +94,10 @@ export function renderizarAviso(plantilla: string | null | undefined, datos: Dat
   return texto
     .split('\n')
     .map((linea) => linea.replace(/[ \t]{2,}/g, ' ').trimEnd())
-    .filter((linea, i, todas) => !(linea.trim() === '—' || (linea === '' && todas[i - 1] === '')))
+    .filter(
+      (linea, i, todas) =>
+        !(linea.trim() === '—' || (linea === '' && todas[i - 1] === ''))
+    )
     .join('\n')
     .trim()
 }
@@ -86,7 +109,12 @@ export function telefonoWhatsApp(telefono: string | null | undefined) {
   return digitos.length >= 8 ? digitos : null
 }
 
-export function enlaceWhatsAppAviso(telefono: string | null | undefined, mensaje: string) {
+export function enlaceWhatsAppAviso(
+  telefono: string | null | undefined,
+  mensaje: string
+) {
   const numero = telefonoWhatsApp(telefono)
-  return numero ? `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}` : null
+  return numero
+    ? `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`
+    : null
 }

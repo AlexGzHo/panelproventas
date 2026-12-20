@@ -41,6 +41,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
+import { PlataformaLogo } from '@/components/plataforma-logo'
 import { RENOVABLES, useAccionesVenta } from './acciones'
 import {
   ESTADOS,
@@ -349,14 +350,11 @@ function AccionesVenta({
 function Plataforma({ venta }: { venta: VentaFila }) {
   return (
     <span className='flex min-w-0 items-center gap-2'>
-      <span
-        aria-hidden
-        className='size-2 shrink-0 rounded-full bg-muted-foreground'
-        style={
-          venta.plataforma_color
-            ? { backgroundColor: venta.plataforma_color }
-            : undefined
-        }
+      <PlataformaLogo
+        nombre={venta.plataforma_nombre ?? ''}
+        color={venta.plataforma_color}
+        logoUrl={venta.plataforma_logo}
+        tamano='xs'
       />
       <span className='truncate'>
         {venta.plataforma_nombre}

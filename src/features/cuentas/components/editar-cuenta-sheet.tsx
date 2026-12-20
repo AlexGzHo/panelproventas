@@ -29,6 +29,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { PasswordInput } from '@/components/password-input'
 import {
+  useArchivarCuenta,
   useEditarCuenta,
   useProveedores,
   type CambioSecreto,
@@ -161,6 +162,7 @@ function Formulario({
 }) {
   const proveedores = useProveedores()
   const editar = useEditarCuenta()
+  const archivar = useArchivarCuenta()
   const form = useForm<Valores>({
     resolver: zodResolver(esquema),
     defaultValues: desdeCuenta(cuenta),
@@ -519,6 +521,27 @@ function Formulario({
           <Button type='submit' className='w-full' disabled={editar.isPending}>
             {editar.isPending && <Loader2 className='size-4 animate-spin' />}
             Guardar cambios
+          </Button>
+          <Button
+            type='button'
+            variant='ghost'
+            className='w-full text-destructive'
+            disabled={archivar.isPending}
+            onClick={() =>
+              archivar.mutate(cuenta.id, {
+                onSuccess: () => {
+                  toast.success('La cuenta está en la papelera', {
+                    description:
+                      clientesQueLaUsan > 0
+                        ? `Sus ${clientesQueLaUsan} clientes siguen con sus ventas. Puedes restaurarla en 30 días.`
+                        : 'Puedes restaurarla en los próximos 30 días.',
+                  })
+                  onListo()
+                },
+              })
+            }
+          >
+            Mandar cuenta a la papelera
           </Button>
         </SheetFooter>
       </form>

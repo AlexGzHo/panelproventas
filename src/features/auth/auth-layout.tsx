@@ -25,7 +25,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           </p>
         </div>
         <p className='text-sm text-primary-foreground/60'>
-          Acceso solo para el equipo de ventas
+          Tu catálogo, tus costos y tus clientes, solo para ti
         </p>
         <div
           aria-hidden='true'

@@ -1,4 +1,4 @@
-import { useSearch } from '@tanstack/react-router'
+import { Link, useSearch } from '@tanstack/react-router'
 import { AuthLayout } from '../auth-layout'
 import { UserAuthForm } from './components/user-auth-form'
 
@@ -13,12 +13,18 @@ export function SignIn() {
           Inicia sesión
         </h1>
         <p className='text-sm text-muted-foreground'>
-          Entra con el correo y la contraseña de tu equipo.
+          Entra con tu correo y tu contraseña.
         </p>
       </div>
       <UserAuthForm redirectTo={redirect} />
-      <p className='text-center text-xs text-muted-foreground lg:hidden'>
-        Acceso solo para el equipo de ventas
+      <p className='text-center text-sm text-muted-foreground'>
+        ¿Vendes suscripciones?{' '}
+        <Link
+          to='/registro'
+          className='font-medium text-foreground underline-offset-4 hover:underline'
+        >
+          Crea tu panel gratis
+        </Link>
       </p>
     </AuthLayout>
   )

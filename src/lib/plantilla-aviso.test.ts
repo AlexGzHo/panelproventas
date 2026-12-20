@@ -1,12 +1,12 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import originalBot from '../../supabase/functions/_shared/plantilla.ts?raw'
 import {
   PLANTILLA_FABRICA,
   enlaceWhatsAppAviso,
   renderizarAviso,
   textoDias,
 } from './plantilla-aviso'
+import copiaPanel from './plantilla-aviso.ts?raw'
 
 const base = {
   cliente: 'Carla Ruiz',
@@ -20,11 +20,9 @@ const base = {
 
 describe('plantilla de avisos', () => {
   it('es la misma que usa el bot', () => {
-    const sinCabecera = (ruta: string) =>
-      readFileSync(resolve(__dirname, ruta), 'utf8').split('\n').slice(3).join('\n')
-    expect(sinCabecera('./plantilla-aviso.ts')).toBe(
-      sinCabecera('../../supabase/functions/_shared/plantilla.ts')
-    )
+    const sinCabecera = (fuente: string) =>
+      fuente.split('\n').slice(3).join('\n')
+    expect(sinCabecera(copiaPanel)).toBe(sinCabecera(originalBot))
   })
 
   it('arma la plantilla de fábrica', () => {
@@ -52,14 +50,19 @@ describe('plantilla de avisos', () => {
   })
 
   it('acepta los campos antiguos y plantillas propias', () => {
-    expect(renderizarAviso('Hola {nombre}, tu {plataforma} {vence} 🙌', { ...base, dias: 0 })).toBe(
-      'Hola Carla, tu Netflix vence hoy 🙌'
-    )
+    expect(
+      renderizarAviso('Hola {nombre}, tu {plataforma} {vence} 🙌', {
+        ...base,
+        dias: 0,
+      })
+    ).toBe('Hola Carla, tu Netflix vence hoy 🙌')
     expect(renderizarAviso('', base)).toContain('Hola Carla 👋')
   })
 
   it('arma el enlace de WhatsApp', () => {
-    expect(enlaceWhatsAppAviso('987 654 321', 'hola')).toBe('https://wa.me/51987654321?text=hola')
+    expect(enlaceWhatsAppAviso('987 654 321', 'hola')).toBe(
+      'https://wa.me/51987654321?text=hola'
+    )
     expect(enlaceWhatsAppAviso('', 'hola')).toBeNull()
   })
 })

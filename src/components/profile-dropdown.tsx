@@ -1,3 +1,5 @@
+import { Shield, User as UserIcon, LogOut } from 'lucide-react'
+import { useAuthStore } from '@/stores/auth-store'
 import useDialogState from '@/hooks/use-dialog-state'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -10,8 +12,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { SignOutDialog } from '@/components/sign-out-dialog'
-import { Shield, User as UserIcon, LogOut } from 'lucide-react'
-import { useAuthStore } from '@/stores/auth-store'
 
 export function ProfileDropdown() {
   const [open, setOpen] = useDialogState()
@@ -20,7 +20,7 @@ export function ProfileDropdown() {
   const nombre = perfil?.nombre || user?.email?.split('@')[0] || 'Usuario'
   const email = user?.email || 'usuario@proventas.pe'
   const esAdmin = perfil?.rol === 'admin'
-  const rolTexto = esAdmin ? 'Administrador(a)' : 'Operador(a)'
+  const rolTexto = esAdmin ? 'Admin de la plataforma' : 'Vendedor(a)'
   const iniciales =
     nombre
       .split(' ')
@@ -35,7 +35,7 @@ export function ProfileDropdown() {
         <DropdownMenuTrigger asChild>
           <Button variant='ghost' className='relative h-8 w-8 rounded-full'>
             <Avatar className='h-8 w-8'>
-              <AvatarFallback className='bg-primary/10 text-primary font-semibold text-xs'>
+              <AvatarFallback className='bg-primary/10 text-xs font-semibold text-primary'>
                 {iniciales}
               </AvatarFallback>
             </Avatar>
@@ -44,14 +44,16 @@ export function ProfileDropdown() {
         <DropdownMenuContent className='w-56' align='end' forceMount>
           <DropdownMenuLabel className='font-normal'>
             <div className='flex flex-col gap-1'>
-              <p className='text-sm leading-none font-medium truncate'>{nombre}</p>
-              <p className='text-xs leading-none text-muted-foreground truncate'>
+              <p className='truncate text-sm leading-none font-medium'>
+                {nombre}
+              </p>
+              <p className='truncate text-xs leading-none text-muted-foreground'>
                 {email}
               </p>
             </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <div className='px-2 py-1.5 text-xs text-muted-foreground flex items-center gap-1.5'>
+          <div className='flex items-center gap-1.5 px-2 py-1.5 text-xs text-muted-foreground'>
             {esAdmin ? (
               <Shield className='size-3.5 text-primary' />
             ) : (
@@ -61,7 +63,7 @@ export function ProfileDropdown() {
           </div>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant='destructive' onClick={() => setOpen(true)}>
-            <LogOut className='size-4 mr-2' />
+            <LogOut className='mr-2 size-4' />
             Cerrar sesión
           </DropdownMenuItem>
         </DropdownMenuContent>

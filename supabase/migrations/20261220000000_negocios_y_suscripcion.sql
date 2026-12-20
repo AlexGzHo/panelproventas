@@ -225,8 +225,8 @@ alter table public.clientes              alter column negocio_id set not null, a
 alter table public.suscripciones         alter column negocio_id set not null, alter column negocio_id set default privado.mi_negocio();
 alter table public.proveedores           alter column negocio_id set not null, alter column negocio_id set default privado.mi_negocio();
 alter table public.cuentas               alter column negocio_id set not null, alter column negocio_id set default privado.mi_negocio();
-alter table public.cuenta_perfiles       alter column negocio_id set not null;
-alter table public.credenciales_lecturas alter column negocio_id set not null;
+alter table public.cuenta_perfiles       alter column negocio_id set not null, alter column negocio_id set default privado.mi_negocio();
+alter table public.credenciales_lecturas alter column negocio_id set not null, alter column negocio_id set default privado.mi_negocio();
 alter table public.plataformas           alter column negocio_id set default privado.mi_negocio();
 
 create index productos_negocio_idx      on public.productos (negocio_id);
