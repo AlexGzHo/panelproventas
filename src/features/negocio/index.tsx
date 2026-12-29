@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
 import { Panel } from '@/components/panel'
 import { useSuscripcion } from '@/features/suscripcion/api'
+import { useVendedores } from '@/features/ventas/api'
 import {
   POR_PAGINA_HISTORIAL,
   useDarSoporte,
@@ -92,6 +93,7 @@ function Historial() {
   const [pagina, setPagina] = useState(0)
   const { data, isLoading } = useHistorial(tabla, pagina)
   const quien = useQuien()
+  const { nombreDe } = useVendedores()
   const total = data?.total ?? 0
 
   return (
@@ -134,7 +136,7 @@ function Historial() {
         <>
           <ul className='divide-y'>
             {data.filas.map((f) => {
-              const { titulo, detalle } = describirCambio(f)
+              const { titulo, detalle } = describirCambio(f, nombreDe)
               return (
                 <li key={f.id} className='px-6 py-3 text-sm'>
                   <p>

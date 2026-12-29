@@ -13,6 +13,7 @@ export type VentaReporte = {
   costo: number
   metodoPago: string | null
   esRenovacion: boolean
+  vendidoPor: string | null
   cliente: { id: number; nombre: string; telefono: string | null }
   producto: string
   plataforma: { id: number; nombre: string; color: string | null }
@@ -29,7 +30,7 @@ export function useVentasDelRango(desde: string, hasta: string) {
       const { data, error } = await supabase
         .from('suscripciones')
         .select(
-          `id, fecha_venta, fecha_inicio, fecha_fin, precio_venta, costo, metodo_pago, renovacion_de,
+          `id, fecha_venta, fecha_inicio, fecha_fin, precio_venta, costo, metodo_pago, renovacion_de, vendido_por,
            clientes ( id, nombre, telefono ),
            productos ( nombre, plataformas ( id, nombre, color ) ),
            cuentas!suscripciones_cuenta_id_fkey ( proveedores ( id, nombre ) )`
@@ -49,6 +50,7 @@ export function useVentasDelRango(desde: string, hasta: string) {
         costo: Number(s.costo),
         metodoPago: s.metodo_pago,
         esRenovacion: s.renovacion_de !== null,
+        vendidoPor: s.vendido_por,
         cliente: {
           id: s.clientes.id,
           nombre: s.clientes.nombre,

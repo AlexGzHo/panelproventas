@@ -25,6 +25,7 @@ import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
 import { MetricCard, Panel } from '@/components/panel'
 import { useCuentas, useOcupacionPerfiles } from '@/features/cuentas/api'
+import { useVendedores } from '@/features/ventas/api'
 import {
   RANGOS,
   limitesDeRango,
@@ -73,6 +74,7 @@ export function Reportes() {
   const renovacion = useRenovacion(desde, hasta)
   const cuentas = useCuentas()
   const ocupados = useOcupacionPerfiles()
+  const { hayVarios, nombreDe } = useVendedores()
 
   const lista = ventas.data ?? []
   const ingresos = lista.reduce((s, v) => s + v.precio, 0)
@@ -97,6 +99,10 @@ export function Reportes() {
         ? { clave: 'propias', nombre: 'Cuentas propias' }
         : { clave: 'sin', nombre: 'Sin cuenta asignada' }
   )
+  const porVendedor = agrupar(lista, (v) => ({
+    clave: v.vendidoPor ?? 'sin',
+    nombre: nombreDe(v.vendidoPor),
+  }))
   const mejoresClientes = agrupar(lista, (v) => ({
     clave: String(v.cliente.id),
     nombre: v.cliente.nombre,
@@ -136,6 +142,7 @@ export function Reportes() {
         valor: (v) => (v.precio - v.costo).toFixed(2),
       },
       { titulo: 'Pago', valor: (v) => v.metodoPago },
+      { titulo: 'Vendido por', valor: (v) => nombreDe(v.vendidoPor) },
       { titulo: 'Renovación', valor: (v) => (v.esRenovacion ? 'Sí' : 'No') },
     ])
   }
@@ -254,6 +261,12 @@ export function Reportes() {
               />
             )}
           </Panel>
+
+          {hayVarios && (
+            <Panel title='Por vendedor' description='Ordenado por ganancia'>
+              <TablaGrupos grupos={porVendedor} cargando={cargando} />
+            </Panel>
+          )}
 
           <div className='grid gap-6 lg:grid-cols-2'>
             <Panel title='Por plataforma' description='Ordenado por ganancia'>

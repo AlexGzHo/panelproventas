@@ -4,6 +4,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2, RefreshCw, ShoppingBag } from 'lucide-react'
 import { toast } from 'sonner'
+import { useAuthStore } from '@/stores/auth-store'
 import {
   useNuevaVentaStore,
   type VentaInicial,
@@ -52,6 +53,7 @@ import {
   type ProductoVenta,
   useCrearVenta,
   useProductosActivos,
+  useVendedores,
 } from '../api'
 import { ClientePicker, type ClienteElegido } from './cliente-picker'
 import { VentaGuardada } from './venta-guardada'
@@ -74,6 +76,7 @@ const esquema = z
     metodo_pago: z.string(),
     cuenta_id: z.string(),
     perfil_id: z.string(),
+    vendido_por: z.string(),
     notas: z.string().trim().max(500),
   })
   .superRefine((v, ctx) => {
@@ -111,6 +114,7 @@ function valoresIniciales(inicial: VentaInicial | null): Valores {
     metodo_pago: 'yape',
     cuenta_id: SIN_CUENTA,
     perfil_id: SIN_CUENTA,
+    vendido_por: '',
     notas: '',
   }
 }
@@ -192,6 +196,12 @@ function FormularioVenta({
   const cuentas = useCuentas()
   const ocupacion = useOcupacionPerfiles()
   const crear = useCrearVenta()
+  const vendedores = useVendedores()
+  const yo = useAuthStore((e) => e.user?.id)
+  const [vendedorAnterior, setVendedorAnterior] = useState<string | null>(null)
+  // Lo mismo que hace la base si no se elige a nadie
+  const vendedorPorDefecto =
+    vendedores.activos.find((v) => v.id === vendedorAnterior)?.id ?? yo ?? ''
   const [guardada, setGuardada] = useState<{
     cuenta: Cuenta
     perfilId: number | null
@@ -229,17 +239,19 @@ function FormularioVenta({
     if (producto) form.setValue('precio', String(producto.precio))
   }, [producto, form])
 
-  // En una renovación, conserva la cuenta y el perfil de la venta anterior
+  // En una renovación, conserva cuenta, perfil y vendedor de la venta anterior
   useEffect(() => {
     if (!inicial?.renovacionDe) return
     let vigente = true
     void supabase
       .from('suscripciones')
-      .select('cuenta_id, cuenta_perfil_id')
+      .select('cuenta_id, cuenta_perfil_id, vendido_por')
       .eq('id', inicial.renovacionDe)
       .maybeSingle()
       .then(({ data }) => {
-        if (!vigente || !data?.cuenta_id) return
+        if (!vigente || !data) return
+        setVendedorAnterior(data.vendido_por)
+        if (!data.cuenta_id) return
         form.setValue('cuenta_id', String(data.cuenta_id))
         form.setValue(
           'perfil_id',
@@ -293,6 +305,7 @@ function FormularioVenta({
         cuenta_id: cuenta ? cuenta.id : null,
         cuenta_perfil_id:
           cuenta && v.perfil_id !== SIN_CUENTA ? Number(v.perfil_id) : null,
+        vendido_por: v.vendido_por || null,
         notas: v.notas || null,
         renovacion_de: inicial?.renovacionDe ?? null,
       })
@@ -557,6 +570,36 @@ function FormularioVenta({
                   ) : null
                 })()}
             </div>
+          )}
+
+          {vendedores.activos.length > 1 && (
+            <FormField
+              control={form.control}
+              name='vendido_por'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Vendido por</FormLabel>
+                  <Select
+                    value={field.value || vendedorPorDefecto}
+                    onValueChange={field.onChange}
+                  >
+                    <FormControl>
+                      <SelectTrigger className='w-full'>
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {vendedores.activos.map((v) => (
+                        <SelectItem key={v.id} value={v.id}>
+                          {v.nombre}
+                          {v.id === yo ? ' (tú)' : ''}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormItem>
+              )}
+            />
           )}
 
           <FormField

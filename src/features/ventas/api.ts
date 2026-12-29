@@ -20,6 +20,8 @@ export const ESTADOS = [
   { valor: 'anulada', etiqueta: 'Anuladas' },
 ] as const
 
+export const TODOS_LOS_VENDEDORES = 'todos'
+
 export type FiltroEstado = (typeof ESTADOS)[number]['valor']
 
 export const POR_PAGINA = 25
@@ -41,6 +43,7 @@ export function limpiarBusqueda(q: string) {
 export async function ventasParaExportar(filtros: {
   estado: FiltroEstado
   busqueda: string
+  vendedor: string
 }) {
   let consulta = supabase
     .from('v_suscripciones')
@@ -50,6 +53,8 @@ export async function ventasParaExportar(filtros: {
     .range(0, 9999)
   if (filtros.estado !== 'todas')
     consulta = consulta.eq('estado', filtros.estado)
+  if (filtros.vendedor !== TODOS_LOS_VENDEDORES)
+    consulta = consulta.eq('vendido_por', filtros.vendedor)
   const q = limpiarBusqueda(filtros.busqueda)
   if (q)
     consulta = consulta.or(
@@ -63,6 +68,7 @@ export async function ventasParaExportar(filtros: {
 export function useVentas(filtros: {
   estado: FiltroEstado
   busqueda: string
+  vendedor: string
   pagina: number
 }) {
   return useQuery({
@@ -79,6 +85,8 @@ export function useVentas(filtros: {
 
       if (filtros.estado !== 'todas')
         consulta = consulta.eq('estado', filtros.estado)
+      if (filtros.vendedor !== TODOS_LOS_VENDEDORES)
+        consulta = consulta.eq('vendido_por', filtros.vendedor)
       const q = limpiarBusqueda(filtros.busqueda)
       if (q)
         consulta = consulta.or(
@@ -90,6 +98,26 @@ export function useVentas(filtros: {
       return { filas: data ?? [], total: count ?? 0 }
     },
   })
+}
+
+/** Personas del negocio. Con una sola activa no hace falta elegir vendedor. */
+export function useVendedores() {
+  const { data } = useQuery({
+    queryKey: ['vendedores'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('vendedores_del_negocio')
+      if (error) throw error
+      return data ?? []
+    },
+  })
+  const todos = data ?? []
+  return {
+    todos,
+    activos: todos.filter((v) => v.activo),
+    hayVarios: todos.length > 1,
+    nombreDe: (id: string | null | undefined) =>
+      todos.find((v) => v.id === id)?.nombre ?? 'Sin vendedor',
+  }
 }
 
 export type ProductoVenta = {
@@ -199,6 +227,24 @@ export function useCrearVenta() {
       void queryClient.invalidateQueries({ queryKey: ['clientes'] })
       void queryClient.invalidateQueries({ queryKey: ['cuentas'] })
       void queryClient.invalidateQueries({ queryKey: ['reportes'] })
+    },
+  })
+}
+
+export function useCambiarVendedor() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, vendedor }: { id: number; vendedor: string }) => {
+      const { error } = await supabase
+        .from('suscripciones')
+        .update({ vendido_por: vendedor })
+        .eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['ventas'] })
+      void queryClient.invalidateQueries({ queryKey: ['reportes'] })
+      void queryClient.invalidateQueries({ queryKey: ['negocio'] })
     },
   })
 }

@@ -992,6 +992,7 @@ export type Database = {
           precio_venta: number
           producto_id: number
           renovacion_de: number | null
+          vendido_por: string | null
         }
         Insert: {
           actualizado_en?: string
@@ -1014,6 +1015,7 @@ export type Database = {
           precio_venta: number
           producto_id: number
           renovacion_de?: number | null
+          vendido_por?: string | null
         }
         Update: {
           actualizado_en?: string
@@ -1036,6 +1038,7 @@ export type Database = {
           precio_venta?: number
           producto_id?: number
           renovacion_de?: number | null
+          vendido_por?: string | null
         }
         Relationships: [
           {
@@ -1140,6 +1143,7 @@ export type Database = {
           renovacion_de: number | null
           renovada: boolean | null
           tipo_cuenta: string | null
+          vendido_por: string | null
         }
         Relationships: []
       }
@@ -1232,6 +1236,10 @@ export type Database = {
       resolver_incidencia: {
         Args: { p_incidencia: number; p_dias_extra?: number; p_solucion?: string }
         Returns: number
+      }
+      vendedores_del_negocio: {
+        Args: never
+        Returns: { id: string; nombre: string; activo: boolean }[]
       }
       ver_credenciales: {
         Args: { p_cuenta_id: number; p_perfil_id?: number }

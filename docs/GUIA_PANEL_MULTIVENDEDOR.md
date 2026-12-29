@@ -37,6 +37,7 @@ Rama: `mejora/multi-vendedor`.
 | `supabase/migrations/20261220000100_papelera_historial_soporte.sql` | Fase 2 |
 | `supabase/migrations/20261220000200_incidencias_y_avisos.sql` | Fase 3 |
 | `supabase/migrations/20261220000300_archivos_comprobantes_y_logos.sql` | Carpetas de Storage para comprobantes y logos |
+| `supabase/migrations/20261229000000_vendido_por.sql` | «Vendido por»: de quién es cada venta |
 | `supabase/configurar/1_hacer_admin.sql` | Convierte una cuenta en admin |
 | `supabase/configurar/2_programar_avisos_y_papelera.sql` | Programa los avisos diarios y la limpieza de la papelera |
 | `supabase/functions/telegram-webhook` | Recibe los mensajes del bot (conectar vendedor o cliente) |
@@ -57,7 +58,8 @@ Así no tocas tus datos reales hasta ver que todo funciona.
    5. `20261220000100_papelera_historial_soporte.sql`
    6. `20261220000200_incidencias_y_avisos.sql`
    7. `20261220000300_archivos_comprobantes_y_logos.sql`
-   8. `supabase/seed.sql` (plataformas comunes de ejemplo)
+   8. `20261229000000_vendido_por.sql`
+   9. `supabase/seed.sql` (plataformas comunes de ejemplo)
 3. **Authentication → Sign In / Providers**: activa «Allow new users to sign up».
    Para la prueba puedes apagar «Confirm email»; así no esperas correos.
 4. **Authentication → URL Configuration**: en «Site URL» pon la dirección donde

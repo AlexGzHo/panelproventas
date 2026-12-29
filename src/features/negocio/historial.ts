@@ -40,6 +40,7 @@ const CAMPOS: Record<string, string> = {
   cuenta_perfil_id: 'perfil',
   producto_id: 'producto',
   metodo_pago: 'pago',
+  vendido_por: 'vendido por',
   contrasena: 'contraseña',
   pin: 'PIN',
   color: 'color',
@@ -50,8 +51,13 @@ const CAMPOS: Record<string, string> = {
   whatsapp: 'WhatsApp',
 }
 
-function valor(campo: string, v: Json | undefined): string {
+function valor(
+  campo: string,
+  v: Json | undefined,
+  nombreDe: (id: string) => string
+): string {
   if (v === null || v === undefined || v === '') return 'vacío'
+  if (campo === 'vendido_por') return nombreDe(String(v))
   if (typeof v === 'boolean') return v ? 'sí' : 'no'
   if ((campo === 'costo' || campo === 'precio_venta') && typeof v === 'number')
     return formatoMoneda(v)
@@ -61,12 +67,15 @@ function valor(campo: string, v: Json | undefined): string {
 }
 
 /** Convierte una fila del historial en una frase corta. */
-export function describirCambio(fila: {
-  tabla: string
-  accion: string
-  resumen: string | null
-  cambios: Json | null
-}) {
+export function describirCambio(
+  fila: {
+    tabla: string
+    accion: string
+    resumen: string | null
+    cambios: Json | null
+  },
+  nombreDe: (id: string) => string
+) {
   const que = `${TABLAS_HISTORIAL[fila.tabla] ?? fila.tabla}${fila.resumen ? ` «${fila.resumen}»` : ''}`
   const titulo = `${ACCIONES[fila.accion] ?? fila.accion} ${que}`
   let detalle = ''
@@ -81,7 +90,7 @@ export function describirCambio(fila: {
         const nombre = CAMPOS[campo] ?? campo
         if (typeof par === 'string') return `${nombre} ${par}`
         if (Array.isArray(par))
-          return `${nombre}: ${valor(campo, par[0])} → ${valor(campo, par[1])}`
+          return `${nombre}: ${valor(campo, par[0], nombreDe)} → ${valor(campo, par[1], nombreDe)}`
         return nombre
       })
       .join(' · ')

@@ -4,6 +4,18 @@ Registro de cambios y avances por cada fase del proyecto.
 
 ---
 
+## [Vendido por] — De quién es cada venta (2026-12-29)
+
+### Completado
+- Migración `20261229000000_vendido_por.sql`: `suscripciones.vendido_por`, separado de `creado_por` (quién la registró). Las ventas antiguas quedan para quien las registró; una renovación, para el vendedor de la venta anterior. La base rechaza vendedores de otro negocio.
+- Nueva venta y renovar: campo «Vendido por». Ventas: filtro, nombre en la lista, «Cambiar vendedor» y columna en el CSV. Reportes: tabla «Por vendedor». Solo aparece si el negocio tiene más de una persona.
+
+### Falta
+- Pantalla para agregar un socio al negocio.
+- Aplicar la migración en Supabase, después de las `20261220*` y antes de publicar esta versión.
+
+---
+
 ## [Multi-vendedor] — Negocios separados, suscripción, admin y avisos por Telegram (2026-12-20)
 
 ### Completado

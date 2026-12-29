@@ -13,6 +13,7 @@ import {
   Receipt,
   RefreshCw,
   Search,
+  UserRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useNuevaVentaStore } from '@/stores/nueva-venta-store'
@@ -29,6 +30,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -46,6 +54,8 @@ import { RENOVABLES, useAccionesVenta } from './acciones'
 import {
   ESTADOS,
   POR_PAGINA,
+  TODOS_LOS_VENDEDORES,
+  useVendedores,
   useVentas,
   ventasParaExportar,
   type FiltroEstado,
@@ -56,15 +66,21 @@ import {
   CambiarCuentaDialog,
   type VentaACambiar,
 } from './components/cambiar-cuenta-dialog'
+import { CambiarVendedorDialog } from './components/cambiar-vendedor-dialog'
 import { EstadoBadge } from './components/estado-badge'
 
 export function Ventas() {
   const { openNuevaVenta } = useNuevaVentaStore()
   const [estado, setEstado] = useState<FiltroEstado>('todas')
   const [busqueda, setBusqueda] = useState('')
+  const [vendedor, setVendedor] = useState(TODOS_LOS_VENDEDORES)
+  const { todos: vendedores, hayVarios, nombreDe } = useVendedores()
   const [pagina, setPagina] = useState(0)
   const [anulando, setAnulando] = useState<VentaFila | null>(null)
   const [cambiando, setCambiando] = useState<VentaACambiar | null>(null)
+  const [cambiandoVendedor, setCambiandoVendedor] = useState<VentaFila | null>(
+    null
+  )
   function elegirCambio(v: VentaFila) {
     if (!v.id) return
     setCambiando({
@@ -82,6 +98,7 @@ export function Ventas() {
       const filas = await ventasParaExportar({
         estado,
         busqueda: busquedaDiferida,
+        vendedor,
       })
       descargarCsv(`ventas_${hoyEnLima()}`, filas, [
         {
@@ -115,6 +132,7 @@ export function Ventas() {
         { titulo: 'Costo (S/)', valor: (v) => v.costo?.toFixed(2) },
         { titulo: 'Ganancia (S/)', valor: (v) => v.ganancia?.toFixed(2) },
         { titulo: 'Pago', valor: (v) => v.metodo_pago },
+        { titulo: 'Vendido por', valor: (v) => nombreDe(v.vendido_por) },
         { titulo: 'Motivo de anulación', valor: (v) => v.anulada_motivo },
       ])
     } catch (error) {
@@ -124,11 +142,19 @@ export function Ventas() {
     }
   }
 
-  const ventas = useVentas({ estado, busqueda: busquedaDiferida, pagina })
+  const ventas = useVentas({
+    estado,
+    busqueda: busquedaDiferida,
+    vendedor,
+    pagina,
+  })
   const total = ventas.data?.total ?? 0
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA))
   const filas = ventas.data?.filas ?? []
-  const filtrando = estado !== 'todas' || busquedaDiferida.trim() !== ''
+  const filtrando =
+    estado !== 'todas' ||
+    vendedor !== TODOS_LOS_VENDEDORES ||
+    busquedaDiferida.trim() !== ''
 
   return (
     <div className='flex flex-col gap-8'>
@@ -172,6 +198,32 @@ export function Ventas() {
               ))}
             </TabsList>
           </Tabs>
+          {hayVarios && (
+            <Select
+              value={vendedor}
+              onValueChange={(v) => {
+                setVendedor(v)
+                setPagina(0)
+              }}
+            >
+              <SelectTrigger
+                className='w-full lg:ms-auto lg:w-44'
+                aria-label='Filtrar por vendedor'
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={TODOS_LOS_VENDEDORES}>
+                  Vendedor: todos
+                </SelectItem>
+                {vendedores.map((v) => (
+                  <SelectItem key={v.id} value={v.id}>
+                    {v.nombre}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <div className='relative lg:w-64'>
             <Search className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground' />
             <Input
@@ -226,11 +278,13 @@ export function Ventas() {
               filas={filas}
               onAnular={setAnulando}
               onCambiar={elegirCambio}
+              onVendedor={setCambiandoVendedor}
             />
             <TarjetasVentas
               filas={filas}
               onAnular={setAnulando}
               onCambiar={elegirCambio}
+              onVendedor={setCambiandoVendedor}
             />
           </>
         )}
@@ -269,6 +323,10 @@ export function Ventas() {
         venta={cambiando}
         onOpenChange={(a) => !a && setCambiando(null)}
       />
+      <CambiarVendedorDialog
+        venta={cambiandoVendedor}
+        onOpenChange={(a) => !a && setCambiandoVendedor(null)}
+      />
       <AnularVentaDialog
         venta={anulando}
         onOpenChange={(abierto) => !abierto && setAnulando(null)}
@@ -282,12 +340,15 @@ function AccionesVenta({
   venta,
   onAnular,
   onCambiar,
+  onVendedor,
 }: {
   venta: VentaFila
   onAnular: (v: VentaFila) => void
   onCambiar: (v: VentaFila) => void
+  onVendedor: (v: VentaFila) => void
 }) {
   const { renovar, enlaceRecordatorio } = useAccionesVenta()
+  const { activos } = useVendedores()
   const renovable = RENOVABLES.has(venta.estado ?? '')
   const enlace = renovable ? enlaceRecordatorio(venta) : null
   const anulable = venta.estado !== 'anulada'
@@ -333,6 +394,12 @@ function AccionesVenta({
                 Cambiar cuenta
               </DropdownMenuItem>
             )}
+            {activos.length > 1 && (
+              <DropdownMenuItem onSelect={() => onVendedor(venta)}>
+                <UserRound className='size-4' />
+                Cambiar vendedor
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem
               variant='destructive'
               onSelect={() => onAnular(venta)}
@@ -371,9 +438,11 @@ type ListaProps = {
   filas: VentaFila[]
   onAnular: (v: VentaFila) => void
   onCambiar: (v: VentaFila) => void
+  onVendedor: (v: VentaFila) => void
 }
 
-function TablaVentas({ filas, onAnular, onCambiar }: ListaProps) {
+function TablaVentas({ filas, onAnular, onCambiar, onVendedor }: ListaProps) {
+  const { hayVarios, nombreDe } = useVendedores()
   return (
     <div className='hidden md:block'>
       <Table>
@@ -397,6 +466,7 @@ function TablaVentas({ filas, onAnular, onCambiar }: ListaProps) {
                 <p className='truncate font-medium'>{v.cliente_nombre}</p>
                 <p className='text-xs text-muted-foreground'>
                   Vendida el {v.fecha_venta ? fechaCorta(v.fecha_venta) : '—'}
+                  {hayVarios && ` · ${nombreDe(v.vendido_por)}`}
                 </p>
               </TableCell>
               <TableCell className='max-w-64'>
@@ -416,6 +486,7 @@ function TablaVentas({ filas, onAnular, onCambiar }: ListaProps) {
                   venta={v}
                   onAnular={onAnular}
                   onCambiar={onCambiar}
+                  onVendedor={onVendedor}
                 />
               </TableCell>
             </TableRow>
@@ -426,7 +497,13 @@ function TablaVentas({ filas, onAnular, onCambiar }: ListaProps) {
   )
 }
 
-function TarjetasVentas({ filas, onAnular, onCambiar }: ListaProps) {
+function TarjetasVentas({
+  filas,
+  onAnular,
+  onCambiar,
+  onVendedor,
+}: ListaProps) {
+  const { hayVarios, nombreDe } = useVendedores()
   return (
     <ul className='divide-y md:hidden'>
       {filas.map((v) => (
@@ -448,10 +525,16 @@ function TarjetasVentas({ filas, onAnular, onCambiar }: ListaProps) {
               <EstadoBadge estado={v.estado} dias={v.dias_restantes} />
               <span className='tabular-nums'>
                 Vence {v.fecha_fin ? fechaCorta(v.fecha_fin) : '—'}
+                {hayVarios && ` · ${nombreDe(v.vendido_por)}`}
               </span>
             </div>
           </div>
-          <AccionesVenta venta={v} onAnular={onAnular} onCambiar={onCambiar} />
+          <AccionesVenta
+            venta={v}
+            onAnular={onAnular}
+            onCambiar={onCambiar}
+            onVendedor={onVendedor}
+          />
         </li>
       ))}
     </ul>
