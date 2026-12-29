@@ -3,15 +3,19 @@ import {
   AlertCircle,
   BarChart3,
   Download,
+  Loader2,
   PiggyBank,
   Receipt,
   Repeat,
   UserRound,
   Wallet,
 } from 'lucide-react'
-import { descargarCsv } from '@/lib/exportar'
+import { toast } from 'sonner'
+import { descargarCsv, type Columna } from '@/lib/exportar'
 import { fechaCorta } from '@/lib/fechas'
 import { formatoMoneda } from '@/lib/formato'
+import { extractErrorMessage } from '@/lib/handle-server-error'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -25,90 +29,41 @@ import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
 import { MetricCard, Panel } from '@/components/panel'
 import { useCuentas, useOcupacionPerfiles } from '@/features/cuentas/api'
-import { useVendedores } from '@/features/ventas/api'
+import { useVeTodo } from '@/features/suscripcion/api'
+import {
+  COLUMNAS_COSTO,
+  useVendedores,
+  type VentaFila,
+} from '@/features/ventas/api'
 import {
   RANGOS,
   limitesDeRango,
   useMesesDelRango,
-  useRenovacion,
-  useVentasDelRango,
+  useReporte,
+  ventasDelRango,
+  type Grupo,
   type Rango,
-  type VentaReporte,
 } from './api'
 import { GraficoMeses } from './components/grafico-meses'
-
-type Grupo = {
-  clave: string
-  nombre: string
-  color?: string | null
-  ventas: number
-  ingresos: number
-  ganancia: number
-}
-
-function agrupar(
-  ventas: VentaReporte[],
-  clave: (v: VentaReporte) => {
-    clave: string
-    nombre: string
-    color?: string | null
-  }
-): Grupo[] {
-  const mapa = new Map<string, Grupo>()
-  for (const v of ventas) {
-    const k = clave(v)
-    const g = mapa.get(k.clave) ?? { ...k, ventas: 0, ingresos: 0, ganancia: 0 }
-    g.ventas += 1
-    g.ingresos += v.precio
-    g.ganancia += v.precio - v.costo
-    mapa.set(k.clave, g)
-  }
-  return [...mapa.values()].sort((a, b) => b.ganancia - a.ganancia)
-}
 
 export function Reportes() {
   const [rango, setRango] = useState<Rango>('12m')
   const { desde, hasta } = limitesDeRango(rango)
-  const ventas = useVentasDelRango(desde, hasta)
+  const reporte = useReporte(desde, hasta)
   const meses = useMesesDelRango(desde, hasta)
-  const renovacion = useRenovacion(desde, hasta)
   const cuentas = useCuentas()
   const ocupados = useOcupacionPerfiles()
   const { hayVarios, nombreDe } = useVendedores()
+  const veTodo = useVeTodo()
+  const [exportando, setExportando] = useState(false)
 
-  const lista = ventas.data ?? []
-  const ingresos = lista.reduce((s, v) => s + v.precio, 0)
-  const ganancia = lista.reduce((s, v) => s + v.precio - v.costo, 0)
-  const renovaciones = lista.filter((v) => v.esRenovacion).length
-  const tasa =
-    renovacion.data && renovacion.data.terminadas > 0
-      ? Math.round(
-          (100 * renovacion.data.renovadas) / renovacion.data.terminadas
-        )
-      : null
-
-  const porPlataforma = agrupar(lista, (v) => ({
-    clave: String(v.plataforma.id),
-    nombre: v.plataforma.nombre,
-    color: v.plataforma.color,
-  }))
-  const porProveedor = agrupar(lista, (v) =>
-    v.proveedor
-      ? { clave: String(v.proveedor.id), nombre: v.proveedor.nombre }
-      : v.conCuenta
-        ? { clave: 'propias', nombre: 'Cuentas propias' }
-        : { clave: 'sin', nombre: 'Sin cuenta asignada' }
-  )
-  const porVendedor = agrupar(lista, (v) => ({
-    clave: v.vendidoPor ?? 'sin',
-    nombre: nombreDe(v.vendidoPor),
-  }))
-  const mejoresClientes = agrupar(lista, (v) => ({
-    clave: String(v.cliente.id),
-    nombre: v.cliente.nombre,
-  }))
-    .sort((a, b) => b.ingresos - a.ingresos)
-    .slice(0, 5)
+  const r = reporte.data
+  const ingresos = r?.ingresos ?? 0
+  const ganancia = r?.ganancia ?? 0
+  const tasa = r?.terminadas
+    ? Math.round((100 * r.renovadas) / r.terminadas)
+    : null
+  const orden = veTodo ? 'Ordenado por ganancia' : 'Ordenado por ingresos'
 
   const perfilesLibres = (cuentas.data ?? [])
     .filter((c) => c.activo)
@@ -118,40 +73,57 @@ export function Reportes() {
         .map((p) => ({ cuenta: c, perfil: p }))
     )
 
-  const cargando = ventas.isLoading || meses.isLoading
+  const cargando = reporte.isLoading || meses.isLoading
   const etiquetaRango = RANGOS.find((r) => r.valor === rango)?.etiqueta ?? ''
 
-  function exportar() {
-    descargarCsv(`ventas_${desde}_a_${hasta}`, lista, [
-      { titulo: 'Fecha de venta', valor: (v) => fechaCorta(v.fechaVenta) },
-      { titulo: 'Cliente', valor: (v) => v.cliente.nombre },
-      { titulo: 'Teléfono', valor: (v) => v.cliente.telefono },
-      { titulo: 'Plataforma', valor: (v) => v.plataforma.nombre },
-      { titulo: 'Producto', valor: (v) => v.producto },
-      {
-        titulo: 'Proveedor',
-        valor: (v) =>
-          v.proveedor?.nombre ?? (v.conCuenta ? 'Cuenta propia' : ''),
-      },
-      { titulo: 'Inicio', valor: (v) => fechaCorta(v.fechaInicio) },
-      { titulo: 'Vence', valor: (v) => fechaCorta(v.fechaFin) },
-      { titulo: 'Precio (S/)', valor: (v) => v.precio.toFixed(2) },
-      { titulo: 'Costo (S/)', valor: (v) => v.costo.toFixed(2) },
-      {
-        titulo: 'Ganancia (S/)',
-        valor: (v) => (v.precio - v.costo).toFixed(2),
-      },
-      { titulo: 'Pago', valor: (v) => v.metodoPago },
-      { titulo: 'Vendido por', valor: (v) => nombreDe(v.vendidoPor) },
-      { titulo: 'Renovación', valor: (v) => (v.esRenovacion ? 'Sí' : 'No') },
-    ])
+  async function exportar() {
+    setExportando(true)
+    try {
+      descargarCsv(
+        `ventas_${desde}_a_${hasta}`,
+        await ventasDelRango(desde, hasta),
+        columnas
+      )
+    } catch (error) {
+      toast.error(extractErrorMessage(error))
+    } finally {
+      setExportando(false)
+    }
   }
+
+  const columnas: Columna<VentaFila>[] = [
+    { titulo: 'Fecha de venta', valor: (v) => fechaCorta(v.fecha_venta!) },
+    { titulo: 'Cliente', valor: (v) => v.cliente_nombre },
+    { titulo: 'Teléfono', valor: (v) => v.cliente_telefono },
+    { titulo: 'Plataforma', valor: (v) => v.plataforma_nombre },
+    { titulo: 'Producto', valor: (v) => v.producto_nombre },
+    ...(veTodo
+      ? [
+          {
+            titulo: 'Proveedor',
+            valor: (v: VentaFila) =>
+              v.proveedor_nombre ?? (v.cuenta_id ? 'Cuenta propia' : ''),
+          },
+        ]
+      : []),
+    { titulo: 'Inicio', valor: (v) => fechaCorta(v.fecha_inicio!) },
+    { titulo: 'Vence', valor: (v) => fechaCorta(v.fecha_fin!) },
+    { titulo: 'Precio (S/)', valor: (v) => v.precio_venta?.toFixed(2) },
+    ...(veTodo ? COLUMNAS_COSTO : []),
+    { titulo: 'Pago', valor: (v) => v.metodo_pago },
+    { titulo: 'Vendido por', valor: (v) => nombreDe(v.vendido_por) },
+    { titulo: 'Renovación', valor: (v) => (v.renovacion_de ? 'Sí' : 'No') },
+  ]
 
   return (
     <div className='flex flex-col gap-8'>
       <PageHeader
         title='Reportes'
-        description='Cómo te fue en el tiempo: ganancia, plataformas, proveedores y clientes.'
+        description={
+          veTodo
+            ? 'Cómo te fue en el tiempo: ganancia, plataformas, proveedores y clientes.'
+            : 'Cómo van tus ventas en el tiempo.'
+        }
         actions={
           <>
             <Select value={rango} onValueChange={(v) => setRango(v as Rango)}>
@@ -170,17 +142,21 @@ export function Reportes() {
               variant='outline'
               size='sm'
               className='gap-1.5'
-              disabled={!lista.length}
-              onClick={exportar}
+              disabled={!r?.ventas || exportando}
+              onClick={() => void exportar()}
             >
-              <Download className='size-3.5' />
+              {exportando ? (
+                <Loader2 className='size-3.5 animate-spin' />
+              ) : (
+                <Download className='size-3.5' />
+              )}
               Exportar CSV
             </Button>
           </>
         }
       />
 
-      {ventas.isError || meses.isError ? (
+      {reporte.isError || meses.isError ? (
         <div className='rounded-xl border bg-card'>
           <EmptyState
             icon={AlertCircle}
@@ -190,7 +166,7 @@ export function Reportes() {
               <Button
                 variant='outline'
                 onClick={() => {
-                  void ventas.refetch()
+                  void reporte.refetch()
                   void meses.refetch()
                 }}
               >
@@ -214,28 +190,30 @@ export function Reportes() {
                   detail={etiquetaRango}
                   icon={<Wallet className='size-3.5' />}
                 />
-                <MetricCard
-                  label='Ganancia'
-                  value={formatoMoneda(ganancia)}
-                  detail={
-                    ingresos > 0
-                      ? `${Math.round((100 * ganancia) / ingresos)} % de lo que vendiste`
-                      : 'Ingresos menos costos'
-                  }
-                  icon={<PiggyBank className='size-3.5' />}
-                />
+                {veTodo && (
+                  <MetricCard
+                    label='Ganancia'
+                    value={formatoMoneda(ganancia)}
+                    detail={
+                      ingresos > 0
+                        ? `${Math.round((100 * ganancia) / ingresos)} % de lo que vendiste`
+                        : 'Ingresos menos costos'
+                    }
+                    icon={<PiggyBank className='size-3.5' />}
+                  />
+                )}
                 <MetricCard
                   label='Ventas'
-                  value={String(lista.length)}
-                  detail={`${renovaciones} ${renovaciones === 1 ? 'fue renovación' : 'fueron renovaciones'}`}
+                  value={String(r?.ventas ?? 0)}
+                  detail={`${r?.renovaciones ?? 0} ${r?.renovaciones === 1 ? 'fue renovación' : 'fueron renovaciones'}`}
                   icon={<Receipt className='size-3.5' />}
                 />
                 <MetricCard
                   label='Tasa de renovación'
                   value={tasa === null ? '—' : `${tasa} %`}
                   detail={
-                    renovacion.data?.terminadas
-                      ? `${renovacion.data.renovadas} de ${renovacion.data.terminadas} que vencieron`
+                    r?.terminadas
+                      ? `${r.renovadas} de ${r.terminadas} que vencieron`
                       : 'Aún no vence ninguna en este periodo'
                   }
                   icon={<Repeat className='size-3.5' />}
@@ -245,7 +223,7 @@ export function Reportes() {
           </div>
 
           <Panel
-            title='Ingresos y ganancia por mes'
+            title={veTodo ? 'Ingresos y ganancia por mes' : 'Ingresos por mes'}
             description={etiquetaRango}
           >
             {cargando ? (
@@ -263,21 +241,36 @@ export function Reportes() {
           </Panel>
 
           {hayVarios && (
-            <Panel title='Por vendedor' description='Ordenado por ganancia'>
-              <TablaGrupos grupos={porVendedor} cargando={cargando} />
+            <Panel title='Por vendedor' description={orden}>
+              <TablaGrupos
+                grupos={(r?.vendedores ?? []).map((g) => ({
+                  ...g,
+                  color: undefined,
+                  nombre: nombreDe(g.clave),
+                }))}
+                cargando={cargando}
+              />
             </Panel>
           )}
 
           <div className='grid gap-6 lg:grid-cols-2'>
-            <Panel title='Por plataforma' description='Ordenado por ganancia'>
-              <TablaGrupos grupos={porPlataforma} cargando={cargando} />
+            <Panel title='Por plataforma' description={orden}>
+              <TablaGrupos grupos={r?.plataformas ?? []} cargando={cargando} />
             </Panel>
-            <Panel
-              title='Por origen de la cuenta'
-              description='Proveedores, cuentas propias y ventas sin cuenta'
-            >
-              <TablaGrupos grupos={porProveedor} cargando={cargando} />
-            </Panel>
+            {veTodo && (
+              <Panel
+                title='Por origen de la cuenta'
+                description='Proveedores, cuentas propias y ventas sin cuenta'
+              >
+                <TablaGrupos
+                  grupos={(r?.origenes ?? []).map((g) => ({
+                    ...g,
+                    color: undefined,
+                  }))}
+                  cargando={cargando}
+                />
+              </Panel>
+            )}
           </div>
 
           <div className='grid gap-6 lg:grid-cols-2'>
@@ -287,9 +280,9 @@ export function Reportes() {
             >
               {cargando ? (
                 <Filas />
-              ) : mejoresClientes.length ? (
+              ) : r?.clientes.length ? (
                 <ol className='divide-y'>
-                  {mejoresClientes.map((c, i) => (
+                  {r.clientes.map((c, i) => (
                     <li
                       key={c.clave}
                       className='flex items-center gap-3 px-6 py-3'
@@ -366,14 +359,26 @@ function TablaGrupos({
 }) {
   if (cargando) return <Filas />
   if (!grupos.length) return <SinDatos />
+  const conGanancia = grupos[0].ganancia !== null
   return (
     <table className='w-full text-sm'>
       <thead>
         <tr className='border-b text-left text-xs text-muted-foreground'>
           <th className='px-6 py-2.5 font-medium'>Nombre</th>
           <th className='py-2.5 text-right font-medium'>Ventas</th>
-          <th className='py-2.5 text-right font-medium'>Ingresos</th>
-          <th className='px-6 py-2.5 text-right font-medium'>Ganancia</th>
+          <th
+            className={cn(
+              'py-2.5 text-right font-medium',
+              !conGanancia && 'pe-6'
+            )}
+          >
+            Ingresos
+          </th>
+          {conGanancia && (
+            <th className='py-2.5 ps-3 pe-6 text-right font-medium'>
+              Ganancia
+            </th>
+          )}
         </tr>
       </thead>
       <tbody className='tabular-nums'>
@@ -392,10 +397,14 @@ function TablaGrupos({
               </span>
             </td>
             <td className='py-2.5 text-right'>{g.ventas}</td>
-            <td className='py-2.5 text-right'>{formatoMoneda(g.ingresos)}</td>
-            <td className='px-6 py-2.5 text-right font-medium'>
-              {formatoMoneda(g.ganancia)}
+            <td className={cn('py-2.5 text-right', !conGanancia && 'pe-6')}>
+              {formatoMoneda(g.ingresos)}
             </td>
+            {g.ganancia !== null && (
+              <td className='py-2.5 ps-3 pe-6 text-right font-medium'>
+                {formatoMoneda(g.ganancia)}
+              </td>
+            )}
           </tr>
         ))}
       </tbody>

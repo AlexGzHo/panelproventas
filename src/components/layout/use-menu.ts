@@ -1,8 +1,17 @@
-import { useSuscripcion } from '@/features/suscripcion/api'
+import { useSuscripcion, useVeTodo } from '@/features/suscripcion/api'
 import { navAdmin, sidebarData } from './data/sidebar-data'
 
-/** Menú según quién entra: la admin ve la administración; el vendedor, su negocio. */
+const SOLO_DUENO = ['/equipo', '/negocio']
+const SOLO_GESTORES = [...SOLO_DUENO, '/avisos', '/papelera', '/mi-suscripcion']
+
+/** Menú según quién entra: la admin ve la administración; el resto, su negocio. */
 export function useMenu() {
   const { data } = useSuscripcion()
-  return data?.es_admin && !data.en_soporte ? navAdmin : sidebarData.navGroups
+  const veTodo = useVeTodo()
+  if (data?.es_admin && !data.en_soporte) return navAdmin
+  const ocultos = !veTodo ? SOLO_GESTORES : data?.es_dueno ? [] : SOLO_DUENO
+  return sidebarData.navGroups.map((g) => ({
+    ...g,
+    items: g.items.filter((i) => !ocultos.includes(String(i.url))),
+  }))
 }

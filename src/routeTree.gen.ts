@@ -21,6 +21,7 @@ import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
 import { Route as authResetPasswordRouteImport } from './routes/(auth)/reset-password'
 import { Route as authRegistroRouteImport } from './routes/(auth)/registro'
 import { Route as authLoginRouteImport } from './routes/(auth)/login'
+import { Route as authInvitacionRouteImport } from './routes/(auth)/invitacion'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
 import { Route as AuthenticatedVentasIndexRouteImport } from './routes/_authenticated/ventas/index'
 import { Route as AuthenticatedReportesIndexRouteImport } from './routes/_authenticated/reportes/index'
@@ -28,6 +29,7 @@ import { Route as AuthenticatedPapeleraIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedNegocioIndexRouteImport } from './routes/_authenticated/negocio/index'
 import { Route as AuthenticatedMiSuscripcionIndexRouteImport } from './routes/_authenticated/mi-suscripcion/index'
 import { Route as AuthenticatedIncidenciasIndexRouteImport } from './routes/_authenticated/incidencias/index'
+import { Route as AuthenticatedEquipoIndexRouteImport } from './routes/_authenticated/equipo/index'
 import { Route as AuthenticatedCuentasIndexRouteImport } from './routes/_authenticated/cuentas/index'
 import { Route as AuthenticatedClientesIndexRouteImport } from './routes/_authenticated/clientes/index'
 import { Route as AuthenticatedCatalogoIndexRouteImport } from './routes/_authenticated/catalogo/index'
@@ -97,6 +99,11 @@ const authLoginRoute = authLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const authInvitacionRoute = authInvitacionRouteImport.update({
+  id: '/(auth)/invitacion',
+  path: '/invitacion',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const authForgotPasswordRoute = authForgotPasswordRouteImport.update({
   id: '/(auth)/forgot-password',
   path: '/forgot-password',
@@ -136,6 +143,12 @@ const AuthenticatedIncidenciasIndexRoute =
   AuthenticatedIncidenciasIndexRouteImport.update({
     id: '/incidencias/',
     path: '/incidencias/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedEquipoIndexRoute =
+  AuthenticatedEquipoIndexRouteImport.update({
+    id: '/equipo/',
+    path: '/equipo/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedCuentasIndexRoute =
@@ -195,6 +208,7 @@ const AuthenticatedAdminConfiguracionIndexRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/forgot-password': typeof authForgotPasswordRoute
+  '/invitacion': typeof authInvitacionRoute
   '/login': typeof authLoginRoute
   '/registro': typeof authRegistroRoute
   '/reset-password': typeof authResetPasswordRoute
@@ -211,6 +225,7 @@ export interface FileRoutesByFullPath {
   '/catalogo/': typeof AuthenticatedCatalogoIndexRoute
   '/clientes/': typeof AuthenticatedClientesIndexRoute
   '/cuentas/': typeof AuthenticatedCuentasIndexRoute
+  '/equipo/': typeof AuthenticatedEquipoIndexRoute
   '/incidencias/': typeof AuthenticatedIncidenciasIndexRoute
   '/mi-suscripcion/': typeof AuthenticatedMiSuscripcionIndexRoute
   '/negocio/': typeof AuthenticatedNegocioIndexRoute
@@ -223,6 +238,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/forgot-password': typeof authForgotPasswordRoute
+  '/invitacion': typeof authInvitacionRoute
   '/login': typeof authLoginRoute
   '/registro': typeof authRegistroRoute
   '/reset-password': typeof authResetPasswordRoute
@@ -240,6 +256,7 @@ export interface FileRoutesByTo {
   '/catalogo': typeof AuthenticatedCatalogoIndexRoute
   '/clientes': typeof AuthenticatedClientesIndexRoute
   '/cuentas': typeof AuthenticatedCuentasIndexRoute
+  '/equipo': typeof AuthenticatedEquipoIndexRoute
   '/incidencias': typeof AuthenticatedIncidenciasIndexRoute
   '/mi-suscripcion': typeof AuthenticatedMiSuscripcionIndexRoute
   '/negocio': typeof AuthenticatedNegocioIndexRoute
@@ -254,6 +271,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
+  '/(auth)/invitacion': typeof authInvitacionRoute
   '/(auth)/login': typeof authLoginRoute
   '/(auth)/registro': typeof authRegistroRoute
   '/(auth)/reset-password': typeof authResetPasswordRoute
@@ -271,6 +289,7 @@ export interface FileRoutesById {
   '/_authenticated/catalogo/': typeof AuthenticatedCatalogoIndexRoute
   '/_authenticated/clientes/': typeof AuthenticatedClientesIndexRoute
   '/_authenticated/cuentas/': typeof AuthenticatedCuentasIndexRoute
+  '/_authenticated/equipo/': typeof AuthenticatedEquipoIndexRoute
   '/_authenticated/incidencias/': typeof AuthenticatedIncidenciasIndexRoute
   '/_authenticated/mi-suscripcion/': typeof AuthenticatedMiSuscripcionIndexRoute
   '/_authenticated/negocio/': typeof AuthenticatedNegocioIndexRoute
@@ -286,6 +305,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/forgot-password'
+    | '/invitacion'
     | '/login'
     | '/registro'
     | '/reset-password'
@@ -302,6 +322,7 @@ export interface FileRouteTypes {
     | '/catalogo/'
     | '/clientes/'
     | '/cuentas/'
+    | '/equipo/'
     | '/incidencias/'
     | '/mi-suscripcion/'
     | '/negocio/'
@@ -314,6 +335,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/forgot-password'
+    | '/invitacion'
     | '/login'
     | '/registro'
     | '/reset-password'
@@ -331,6 +353,7 @@ export interface FileRouteTypes {
     | '/catalogo'
     | '/clientes'
     | '/cuentas'
+    | '/equipo'
     | '/incidencias'
     | '/mi-suscripcion'
     | '/negocio'
@@ -344,6 +367,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_authenticated'
     | '/(auth)/forgot-password'
+    | '/(auth)/invitacion'
     | '/(auth)/login'
     | '/(auth)/registro'
     | '/(auth)/reset-password'
@@ -361,6 +385,7 @@ export interface FileRouteTypes {
     | '/_authenticated/catalogo/'
     | '/_authenticated/clientes/'
     | '/_authenticated/cuentas/'
+    | '/_authenticated/equipo/'
     | '/_authenticated/incidencias/'
     | '/_authenticated/mi-suscripcion/'
     | '/_authenticated/negocio/'
@@ -375,6 +400,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   authForgotPasswordRoute: typeof authForgotPasswordRoute
+  authInvitacionRoute: typeof authInvitacionRoute
   authLoginRoute: typeof authLoginRoute
   authRegistroRoute: typeof authRegistroRoute
   authResetPasswordRoute: typeof authResetPasswordRoute
@@ -473,6 +499,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(auth)/invitacion': {
+      id: '/(auth)/invitacion'
+      path: '/invitacion'
+      fullPath: '/invitacion'
+      preLoaderRoute: typeof authInvitacionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/(auth)/forgot-password': {
       id: '/(auth)/forgot-password'
       path: '/forgot-password'
@@ -520,6 +553,13 @@ declare module '@tanstack/react-router' {
       path: '/incidencias'
       fullPath: '/incidencias/'
       preLoaderRoute: typeof AuthenticatedIncidenciasIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/equipo/': {
+      id: '/_authenticated/equipo/'
+      path: '/equipo'
+      fullPath: '/equipo/'
+      preLoaderRoute: typeof AuthenticatedEquipoIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/cuentas/': {
@@ -596,6 +636,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCatalogoIndexRoute: typeof AuthenticatedCatalogoIndexRoute
   AuthenticatedClientesIndexRoute: typeof AuthenticatedClientesIndexRoute
   AuthenticatedCuentasIndexRoute: typeof AuthenticatedCuentasIndexRoute
+  AuthenticatedEquipoIndexRoute: typeof AuthenticatedEquipoIndexRoute
   AuthenticatedIncidenciasIndexRoute: typeof AuthenticatedIncidenciasIndexRoute
   AuthenticatedMiSuscripcionIndexRoute: typeof AuthenticatedMiSuscripcionIndexRoute
   AuthenticatedNegocioIndexRoute: typeof AuthenticatedNegocioIndexRoute
@@ -615,6 +656,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCatalogoIndexRoute: AuthenticatedCatalogoIndexRoute,
   AuthenticatedClientesIndexRoute: AuthenticatedClientesIndexRoute,
   AuthenticatedCuentasIndexRoute: AuthenticatedCuentasIndexRoute,
+  AuthenticatedEquipoIndexRoute: AuthenticatedEquipoIndexRoute,
   AuthenticatedIncidenciasIndexRoute: AuthenticatedIncidenciasIndexRoute,
   AuthenticatedMiSuscripcionIndexRoute: AuthenticatedMiSuscripcionIndexRoute,
   AuthenticatedNegocioIndexRoute: AuthenticatedNegocioIndexRoute,
@@ -634,6 +676,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   authForgotPasswordRoute: authForgotPasswordRoute,
+  authInvitacionRoute: authInvitacionRoute,
   authLoginRoute: authLoginRoute,
   authRegistroRoute: authRegistroRoute,
   authResetPasswordRoute: authResetPasswordRoute,

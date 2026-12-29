@@ -17,6 +17,9 @@ Rama: `mejora/multi-vendedor`.
 - **Admin aparte**: Negocios (dar tiempo, suspender, soporte), Pagos por revisar,
   Plataformas comunes (con logo) y Configuración. La admin no ve clientes,
   cuentas, contraseñas ni PIN de nadie.
+- **Equipo**: hasta 3 personas por negocio (la admin puede subirlo). El dueño
+  invita por enlace como socio (ve todo) o vendedor (solo sus ventas, sin
+  costos ni ganancia).
 - **Papelera** de 30 días para clientes, cuentas y perfiles.
 - **Historial** de cambios y registro de quién vio contraseñas (lo ve el dueño).
 - **Soporte**: el vendedor te da acceso por unas horas; solo puedes mirar, sin
@@ -59,7 +62,8 @@ Así no tocas tus datos reales hasta ver que todo funciona.
    6. `20261220000200_incidencias_y_avisos.sql`
    7. `20261220000300_archivos_comprobantes_y_logos.sql`
    8. `20261229000000_vendido_por.sql`
-   9. `supabase/seed.sql` (plataformas comunes de ejemplo)
+   9. `20261229000100_equipo_y_roles.sql`
+   10. `supabase/seed.sql` (plataformas comunes de ejemplo)
 3. **Authentication → Sign In / Providers**: activa «Allow new users to sign up».
    Para la prueba puedes apagar «Confirm email»; así no esperas correos.
 4. **Authentication → URL Configuration**: en «Site URL» pon la dirección donde
@@ -143,12 +147,13 @@ pendiente y reintenta lo que falló). La papelera se limpia a las 4:00.
    automáticas. Antigravity puede sacarla con `pg_dump` y la cadena de conexión
    de **Project Settings → Database** (o con `npx supabase db dump`, que necesita
    Docker). Si no se puede, exporta cada tabla a CSV desde el Table Editor.
-2. En el proyecto real ejecuta solo los archivos 4, 5, 6 y 7 del paso 1 (los
+2. En el proyecto real ejecuta solo los archivos 4 a 9 del paso 1 (los
    anteriores ya están aplicados). Tus datos quedan en el negocio «PRO VENTAS GC»
    y tus plataformas pasan a ser comunes.
 3. Repite los pasos 1.3 a 1.5 (registro abierto, Site URL
    `https://panelproventas.vercel.app` y tu cuenta admin), 3, 4, 5 y 6.
-4. Recién después se publica la nueva versión del panel en Vercel.
+4. Publica enseguida la nueva versión del panel en Vercel: la anterior no
+   funciona bien con el archivo 9 aplicado.
 
 ## Notas
 

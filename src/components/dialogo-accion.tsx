@@ -22,6 +22,7 @@ export function DialogoAccion({
   pendiente,
   peligro,
   deshabilitado,
+  sinCancelar,
 }: {
   abierto: boolean
   onOpenChange: (abierto: boolean) => void
@@ -33,6 +34,8 @@ export function DialogoAccion({
   pendiente?: boolean
   peligro?: boolean
   deshabilitado?: boolean
+  /** Solo informa: no hay nada que cancelar. */
+  sinCancelar?: boolean
 }) {
   return (
     <Dialog open={abierto} onOpenChange={onOpenChange}>
@@ -52,13 +55,15 @@ export function DialogoAccion({
           </DialogHeader>
           {children}
           <DialogFooter>
-            <Button
-              type='button'
-              variant='ghost'
-              onClick={() => onOpenChange(false)}
-            >
-              Cancelar
-            </Button>
+            {!sinCancelar && (
+              <Button
+                type='button'
+                variant='ghost'
+                onClick={() => onOpenChange(false)}
+              >
+                Cancelar
+              </Button>
+            )}
             <Button
               type='submit'
               variant={peligro ? 'destructive' : 'default'}

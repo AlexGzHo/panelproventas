@@ -91,7 +91,7 @@ function desdeCuenta(c: Cuenta): Valores {
     enlace: c.enlace ?? '',
     contrasena: '',
     quitar_contrasena: false,
-    costo: String(c.costo),
+    costo: String(c.costo ?? 0),
     fecha_vencimiento: c.fechaVencimiento ?? '',
     notas: c.notas ?? '',
     activo: c.activo,

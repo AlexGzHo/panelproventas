@@ -38,6 +38,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '@/components/empty-state'
 import { TelegramCliente } from '@/features/avisos/components/telegram-cliente'
+import { useVeTodo } from '@/features/suscripcion/api'
 import { RENOVABLES, useAccionesVenta } from '@/features/ventas/acciones'
 import { EstadoBadge } from '@/features/ventas/components/estado-badge'
 import {
@@ -280,6 +281,7 @@ function EditarCliente({
 }) {
   const editar = useEditarCliente()
   const archivar = useArchivarCliente()
+  const veTodo = useVeTodo()
   const form = useForm<z.infer<typeof esquema>>({
     resolver: zodResolver(esquema),
     defaultValues: {
@@ -368,24 +370,27 @@ function EditarCliente({
           )}
         />
         <div className='flex flex-wrap justify-end gap-2'>
-          <Button
-            type='button'
-            variant='ghost'
-            className='me-auto text-destructive'
-            disabled={archivar.isPending}
-            onClick={() =>
-              archivar.mutate(cliente.id, {
-                onSuccess: () => {
-                  toast.success(`${cliente.nombre} está en la papelera`, {
-                    description: 'Puedes restaurarlo en los próximos 30 días.',
-                  })
-                  onArchivado()
-                },
-              })
-            }
-          >
-            Mandar a la papelera
-          </Button>
+          {veTodo && (
+            <Button
+              type='button'
+              variant='ghost'
+              className='me-auto text-destructive'
+              disabled={archivar.isPending}
+              onClick={() =>
+                archivar.mutate(cliente.id, {
+                  onSuccess: () => {
+                    toast.success(`${cliente.nombre} está en la papelera`, {
+                      description:
+                        'Puedes restaurarlo en los próximos 30 días.',
+                    })
+                    onArchivado()
+                  },
+                })
+              }
+            >
+              Mandar a la papelera
+            </Button>
+          )}
           <Button type='button' variant='ghost' onClick={onListo}>
             Cancelar
           </Button>

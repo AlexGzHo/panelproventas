@@ -46,7 +46,7 @@ import {
   useCuentas,
   useOcupacionPerfiles,
   type Cuenta,
-  type OcupacionPerfil,
+  type UsoCuenta,
 } from '@/features/cuentas/api'
 import {
   METODOS_PAGO,
@@ -221,7 +221,7 @@ function FormularioVenta({
   const clienteId = cliente?.tipo === 'existente' ? cliente.id : null
 
   /** Quién usa el perfil, salvo que sea el mismo cliente (renovación). */
-  function ocupante(perfil: number): OcupacionPerfil | null {
+  function ocupante(perfil: number): UsoCuenta | null {
     const o = ocupacion.data?.get(perfil)
     return o && o.clienteId !== clienteId ? o : null
   }

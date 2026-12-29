@@ -50,8 +50,10 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
 import { PlataformaLogo } from '@/components/plataforma-logo'
+import { useVeTodo } from '@/features/suscripcion/api'
 import { RENOVABLES, useAccionesVenta } from './acciones'
 import {
+  COLUMNAS_COSTO,
   ESTADOS,
   POR_PAGINA,
   TODOS_LOS_VENDEDORES,
@@ -75,6 +77,7 @@ export function Ventas() {
   const [busqueda, setBusqueda] = useState('')
   const [vendedor, setVendedor] = useState(TODOS_LOS_VENDEDORES)
   const { todos: vendedores, hayVarios, nombreDe } = useVendedores()
+  const veTodo = useVeTodo()
   const [pagina, setPagina] = useState(0)
   const [anulando, setAnulando] = useState<VentaFila | null>(null)
   const [cambiando, setCambiando] = useState<VentaACambiar | null>(null)
@@ -129,8 +132,7 @@ export function Ventas() {
             })[v.estado ?? ''] ?? v.estado,
         },
         { titulo: 'Precio (S/)', valor: (v) => v.precio_venta?.toFixed(2) },
-        { titulo: 'Costo (S/)', valor: (v) => v.costo?.toFixed(2) },
-        { titulo: 'Ganancia (S/)', valor: (v) => v.ganancia?.toFixed(2) },
+        ...(veTodo ? COLUMNAS_COSTO : []),
         { titulo: 'Pago', valor: (v) => v.metodo_pago },
         { titulo: 'Vendido por', valor: (v) => nombreDe(v.vendido_por) },
         { titulo: 'Motivo de anulación', valor: (v) => v.anulada_motivo },

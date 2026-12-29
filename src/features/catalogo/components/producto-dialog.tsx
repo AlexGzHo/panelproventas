@@ -96,7 +96,7 @@ function Formulario({
       tipo_cuenta: producto?.tipoCuenta ?? 'perfil',
       duracion_meses: String(producto?.duracionMeses ?? 1),
       precio: producto ? String(producto.precio) : '',
-      costo: producto ? String(producto.costo) : '0',
+      costo: String(producto?.costo ?? 0),
       activo: producto?.activo ?? true,
     },
   })

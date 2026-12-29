@@ -659,6 +659,7 @@ export type Database = {
           dueno_id: string | null
           exento: boolean
           id: number
+          max_personas: number
           nombre: string
           pagado_hasta: string | null
           prueba_hasta: string
@@ -755,6 +756,7 @@ export type Database = {
           negocio_id: number | null
           nombre: string
           rol: string
+          rol_negocio: string
           soporte_negocio_id: number | null
         }
         Insert: {
@@ -1144,6 +1146,8 @@ export type Database = {
           renovada: boolean | null
           tipo_cuenta: string | null
           vendido_por: string | null
+          cuenta_id: number | null
+          proveedor_nombre: string | null
         }
         Relationships: []
       }
@@ -1236,6 +1240,46 @@ export type Database = {
       resolver_incidencia: {
         Args: { p_incidencia: number; p_dias_extra?: number; p_solucion?: string }
         Returns: number
+      }
+      admin_cambiar_max_personas: {
+        Args: { p_max: number; p_negocio: number }
+        Returns: undefined
+      }
+      aceptar_invitacion: {
+        Args: { p_token: string }
+        Returns: undefined
+      }
+      cambiar_persona: {
+        Args: { p_activo?: boolean; p_persona: string; p_rol?: string }
+        Returns: undefined
+      }
+      cancelar_invitacion: {
+        Args: { p_id: number }
+        Returns: undefined
+      }
+      costos_del_negocio: {
+        Args: never
+        Returns: Json
+      }
+      invitar_persona: {
+        Args: { p_correo: string; p_rol: string }
+        Returns: string
+      }
+      mi_equipo: {
+        Args: never
+        Returns: Json
+      }
+      ocupacion_cuentas: {
+        Args: never
+        Returns: Json
+      }
+      reporte_ventas: {
+        Args: { p_desde: string; p_hasta: string }
+        Returns: Json
+      }
+      ver_invitacion: {
+        Args: { p_token: string }
+        Returns: { negocio: string; correo: string; rol: string }[]
       }
       vendedores_del_negocio: {
         Args: never

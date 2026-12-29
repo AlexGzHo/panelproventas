@@ -57,6 +57,35 @@ export function useSuspender() {
   })
 }
 
+export function useMaxPersonas(negocio: number) {
+  return useQuery({
+    queryKey: ['admin', 'max-personas', negocio],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('negocios')
+        .select('max_personas')
+        .eq('id', negocio)
+        .single()
+      if (error) throw error
+      return data.max_personas
+    },
+  })
+}
+
+export function useCambiarMaxPersonas() {
+  const invalidar = useInvalidarAdmin()
+  return useMutation({
+    mutationFn: async (v: { negocio: number; max: number }) => {
+      const { error } = await supabase.rpc('admin_cambiar_max_personas', {
+        p_negocio: v.negocio,
+        p_max: v.max,
+      })
+      if (error) throw error
+    },
+    onSuccess: invalidar,
+  })
+}
+
 export async function entrarSoporte(negocio: number) {
   const { error } = await supabase.rpc('admin_entrar_soporte', {
     p_negocio: negocio,

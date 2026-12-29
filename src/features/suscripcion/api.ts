@@ -1,9 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Database } from '@/types/database'
+import { useAuthStore } from '@/stores/auth-store'
 import { supabase } from '@/lib/supabase'
 
 export type MiSuscripcion =
-  Database['public']['Functions']['mi_suscripcion']['Returns'][number]
+  Database['public']['Functions']['mi_suscripcion']['Returns'][number] & {
+    /** Rol dentro del negocio; el dueño se sabe por es_dueno. */
+    rol_negocio: string
+  }
 
 export type EstadoSuscripcion =
   | 'prueba'
@@ -29,12 +33,19 @@ export const ESTADOS_SUSCRIPCION: Record<
 
 /** Estado de la suscripción del negocio de quien usa el panel. */
 export function useSuscripcion() {
+  const yo = useAuthStore((e) => e.user?.id)
   return useQuery({
-    queryKey: ['suscripcion'],
+    queryKey: ['suscripcion', yo],
+    enabled: Boolean(yo),
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('mi_suscripcion')
-      if (error) throw error
-      return (data?.[0] ?? null) as MiSuscripcion | null
+      const [suscripcion, perfil] = await Promise.all([
+        supabase.rpc('mi_suscripcion'),
+        supabase.from('perfiles').select('rol_negocio').eq('id', yo!).single(),
+      ])
+      if (suscripcion.error) throw suscripcion.error
+      if (perfil.error) throw perfil.error
+      const s = suscripcion.data?.[0]
+      return s ? ({ ...s, ...perfil.data } as MiSuscripcion) : null
     },
     staleTime: 60_000,
     refetchOnWindowFocus: true,
@@ -46,6 +57,28 @@ export function useSuscripcion() {
 export function usePuedeEscribir() {
   const { data } = useSuscripcion()
   return data ? data.puede_escribir : true
+}
+
+/**
+ * Dueño y socio ven costos, ganancia y proveedores, y cambian catálogo y
+ * cuentas. Aquí solo se decide qué mostrar: quien lo impide es la base.
+ */
+export function useVeTodo() {
+  const { data: s } = useSuscripcion()
+  return Boolean(s && (s.es_dueno || s.en_soporte || s.rol_negocio === 'socio'))
+}
+
+export const ROLES: Record<string, string> = {
+  dueno: 'Dueño',
+  socio: 'Socio',
+  vendedor: 'Vendedor',
+}
+
+export function useRolTexto() {
+  const { data: s } = useSuscripcion()
+  if (!s) return ''
+  if (s.es_admin) return 'Admin de la plataforma'
+  return ROLES[s.es_dueno ? 'dueno' : s.rol_negocio] ?? ''
 }
 
 export type Pago = {

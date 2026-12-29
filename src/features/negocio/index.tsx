@@ -84,8 +84,14 @@ export function AjustesNegocio() {
 
 function useQuien() {
   const yo = useAuthStore((e) => e.user?.id)
+  const { todos } = useVendedores()
   return (id: string | null) =>
-    id && id === yo ? 'Tú' : id ? 'Otra persona de tu negocio' : 'El sistema'
+    !id
+      ? 'El sistema'
+      : id === yo
+        ? 'Tú'
+        : (todos.find((v) => v.id === id)?.nombre ??
+          'Otra persona de tu negocio')
 }
 
 function Historial() {

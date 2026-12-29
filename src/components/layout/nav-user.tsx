@@ -17,6 +17,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { SignOutDialog } from '@/components/sign-out-dialog'
+import { useRolTexto } from '@/features/suscripcion/api'
 
 export function NavUser() {
   const { isMobile } = useSidebar()
@@ -26,7 +27,7 @@ export function NavUser() {
   const nombre = perfil?.nombre || user?.email?.split('@')[0] || 'Usuario'
   const email = user?.email || 'admin@proventas.pe'
   const esAdmin = perfil?.rol === 'admin'
-  const rolTexto = esAdmin ? 'Admin de la plataforma' : 'Vendedor(a)'
+  const rolTexto = useRolTexto()
   const iniciales =
     nombre
       .split(' ')

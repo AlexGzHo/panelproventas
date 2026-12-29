@@ -6,10 +6,18 @@ import {
 } from '@tanstack/react-query'
 import type { Tables, TablesInsert } from '@/types/database'
 import type { NuevaVenta } from '@/types/ventas'
+import type { Columna } from '@/lib/exportar'
 import { hoyEnLima } from '@/lib/fechas'
+import { todasLasFilas } from '@/lib/paginas'
 import { supabase } from '@/lib/supabase'
 
 export type VentaFila = Tables<'v_suscripciones'>
+
+/** Columnas del CSV que solo ven el dueño y los socios. */
+export const COLUMNAS_COSTO: Columna<VentaFila>[] = [
+  { titulo: 'Costo (S/)', valor: (v) => v.costo?.toFixed(2) },
+  { titulo: 'Ganancia (S/)', valor: (v) => v.ganancia?.toFixed(2) },
+]
 
 export const ESTADOS = [
   { valor: 'todas', etiqueta: 'Todas' },
@@ -39,18 +47,18 @@ export function limpiarBusqueda(q: string) {
   return q.replace(/[%,()*\\]/g, ' ').trim()
 }
 
-/** Todas las ventas del filtro actual (sin paginar), para exportar. */
-export async function ventasParaExportar(filtros: {
+export type FiltrosVentas = {
   estado: FiltroEstado
   busqueda: string
   vendedor: string
-}) {
+}
+
+function consultaVentas(filtros: FiltrosVentas, conTotal = false) {
   let consulta = supabase
     .from('v_suscripciones')
-    .select('*')
+    .select('*', conTotal ? { count: 'exact' } : undefined)
     .order('fecha_venta', { ascending: false })
     .order('id', { ascending: false })
-    .range(0, 9999)
   if (filtros.estado !== 'todas')
     consulta = consulta.eq('estado', filtros.estado)
   if (filtros.vendedor !== TODOS_LOS_VENDEDORES)
@@ -60,40 +68,26 @@ export async function ventasParaExportar(filtros: {
     consulta = consulta.or(
       `cliente_nombre.ilike.%${q}%,cliente_telefono.ilike.%${q}%,plataforma_nombre.ilike.%${q}%`
     )
-  const { data, error } = await consulta
-  if (error) throw error
-  return data ?? []
+  return consulta
 }
 
-export function useVentas(filtros: {
-  estado: FiltroEstado
-  busqueda: string
-  vendedor: string
-  pagina: number
-}) {
+/** Todas las ventas del filtro actual, para exportar. */
+export function ventasParaExportar(filtros: FiltrosVentas) {
+  return todasLasFilas((desde, hasta) =>
+    consultaVentas(filtros).range(desde, hasta)
+  )
+}
+
+export function useVentas(filtros: FiltrosVentas & { pagina: number }) {
   return useQuery({
     queryKey: ['ventas', filtros],
     placeholderData: keepPreviousData,
     queryFn: async () => {
       const desde = filtros.pagina * POR_PAGINA
-      let consulta = supabase
-        .from('v_suscripciones')
-        .select('*', { count: 'exact' })
-        .order('fecha_venta', { ascending: false })
-        .order('id', { ascending: false })
-        .range(desde, desde + POR_PAGINA - 1)
-
-      if (filtros.estado !== 'todas')
-        consulta = consulta.eq('estado', filtros.estado)
-      if (filtros.vendedor !== TODOS_LOS_VENDEDORES)
-        consulta = consulta.eq('vendido_por', filtros.vendedor)
-      const q = limpiarBusqueda(filtros.busqueda)
-      if (q)
-        consulta = consulta.or(
-          `cliente_nombre.ilike.%${q}%,cliente_telefono.ilike.%${q}%,plataforma_nombre.ilike.%${q}%`
-        )
-
-      const { data, error, count } = await consulta
+      const { data, error, count } = await consultaVentas(filtros, true).range(
+        desde,
+        desde + POR_PAGINA - 1
+      )
       if (error) throw error
       return { filas: data ?? [], total: count ?? 0 }
     },

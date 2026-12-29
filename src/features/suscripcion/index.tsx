@@ -54,11 +54,15 @@ export function MiSuscripcionPagina() {
     <div className='flex flex-col gap-8'>
       <PageHeader
         title='Mi suscripción'
-        description='Aquí ves hasta cuándo puedes usar el panel y subes tu comprobante de pago.'
+        description={
+          s.es_dueno
+            ? 'Aquí ves hasta cuándo puedes usar el panel y subes tu comprobante de pago.'
+            : 'Aquí ves hasta cuándo se puede usar el panel. El pago lo hace el dueño del negocio.'
+        }
       />
       <div className='grid gap-6 lg:grid-cols-2'>
         <Estado s={s} />
-        <SubirPago s={s} />
+        {s.es_dueno && <SubirPago s={s} />}
       </div>
       <HistorialPagos />
       {s.es_dueno && <NombreNegocio actual={s.negocio_nombre ?? ''} />}

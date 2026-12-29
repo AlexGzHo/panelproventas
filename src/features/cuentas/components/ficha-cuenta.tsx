@@ -157,7 +157,8 @@ export function FichaCuenta({
   cuenta: Cuenta
   /** Clientes que hoy usan esta cuenta. */
   usos: UsoCuenta[]
-  onEditar: () => void
+  /** Sin esto, la ficha es de solo lectura (vendedor). */
+  onEditar?: () => void
   onCambiar: (uso: UsoCuenta) => void
 }) {
   const [verUsos, setVerUsos] = useState(false)
@@ -255,7 +256,7 @@ export function FichaCuenta({
   return (
     <article
       className={cn(
-        'flex h-full flex-col rounded-xl border bg-card',
+        'flex h-full min-w-0 flex-col rounded-xl border bg-card',
         !cuenta.activo && 'opacity-70'
       )}
     >
@@ -271,10 +272,12 @@ export function FichaCuenta({
             <h3 className='font-heading truncate text-base font-semibold tracking-tight'>
               {cuenta.plataforma.nombre}
             </h3>
-            <p className='truncate text-xs text-muted-foreground'>
-              {cuenta.proveedor ? cuenta.proveedor.nombre : 'Cuenta propia'} ·
-              costo {formatoMoneda(cuenta.costo)}
-            </p>
+            {cuenta.costo !== null && (
+              <p className='truncate text-xs text-muted-foreground'>
+                {cuenta.proveedor ? cuenta.proveedor.nombre : 'Cuenta propia'} ·
+                costo {formatoMoneda(cuenta.costo)}
+              </p>
+            )}
           </div>
         </div>
         <div className='flex items-center gap-1'>
@@ -295,15 +298,17 @@ export function FichaCuenta({
           >
             <Siren className='size-4' />
           </Button>
-          <Button
-            variant='ghost'
-            size='icon'
-            className='size-9'
-            onClick={onEditar}
-            aria-label={`Editar la cuenta de ${cuenta.plataforma.nombre}`}
-          >
-            <Pencil className='size-4' />
-          </Button>
+          {onEditar && (
+            <Button
+              variant='ghost'
+              size='icon'
+              className='size-9'
+              onClick={onEditar}
+              aria-label={`Editar la cuenta de ${cuenta.plataforma.nombre}`}
+            >
+              <Pencil className='size-4' />
+            </Button>
+          )}
           {reportando && (
             <NuevaIncidenciaDialog
               abierto
@@ -381,53 +386,57 @@ export function FichaCuenta({
                     key={`${u.clienteId}-${u.perfilId}`}
                     className='rounded-lg border px-3 py-2'
                   >
-                    <p className='truncate text-sm font-medium'>{u.cliente}</p>
+                    <p className='truncate text-sm font-medium first-letter:uppercase'>
+                      {u.cliente}
+                    </p>
                     <p className='truncate text-xs text-muted-foreground'>
                       {perfil ? `Perfil ${perfil.nombre} · ` : ''}hasta{' '}
                       {fechaCorta(u.fechaFin)}
                     </p>
-                    <div className='mt-2 flex flex-wrap gap-1.5'>
-                      <Button
-                        variant='outline'
-                        size='sm'
-                        className='h-8 gap-1.5'
-                        disabled={cargando === clave}
-                        onClick={() => copiarTodo(perfil, clave)}
-                      >
-                        {cargando === clave ? (
-                          <Loader2 className='size-3.5 animate-spin' />
-                        ) : (
-                          <Copy className='size-3.5' />
-                        )}
-                        Copiar datos
-                      </Button>
-                      {numero && (
+                    {u.suscripcionId !== null && (
+                      <div className='mt-2 flex flex-wrap gap-1.5'>
                         <Button
                           variant='outline'
                           size='sm'
                           className='h-8 gap-1.5'
-                          asChild
+                          disabled={cargando === clave}
+                          onClick={() => copiarTodo(perfil, clave)}
                         >
-                          <a
-                            href={`https://wa.me/${numero}`}
-                            target='_blank'
-                            rel='noreferrer'
-                          >
-                            <MessageCircle className='size-3.5' />
-                            WhatsApp
-                          </a>
+                          {cargando === clave ? (
+                            <Loader2 className='size-3.5 animate-spin' />
+                          ) : (
+                            <Copy className='size-3.5' />
+                          )}
+                          Copiar datos
                         </Button>
-                      )}
-                      <Button
-                        variant='ghost'
-                        size='sm'
-                        className='h-8 gap-1.5'
-                        onClick={() => onCambiar(u)}
-                      >
-                        <ArrowLeftRight className='size-3.5' />
-                        Cambiar cuenta
-                      </Button>
-                    </div>
+                        {numero && (
+                          <Button
+                            variant='outline'
+                            size='sm'
+                            className='h-8 gap-1.5'
+                            asChild
+                          >
+                            <a
+                              href={`https://wa.me/${numero}`}
+                              target='_blank'
+                              rel='noreferrer'
+                            >
+                              <MessageCircle className='size-3.5' />
+                              WhatsApp
+                            </a>
+                          </Button>
+                        )}
+                        <Button
+                          variant='ghost'
+                          size='sm'
+                          className='h-8 gap-1.5'
+                          onClick={() => onCambiar(u)}
+                        >
+                          <ArrowLeftRight className='size-3.5' />
+                          Cambiar cuenta
+                        </Button>
+                      </div>
+                    )}
                   </li>
                 )
               })}

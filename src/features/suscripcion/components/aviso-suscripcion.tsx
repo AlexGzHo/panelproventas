@@ -38,7 +38,7 @@ export function AvisoSuscripcion() {
   }
 
   const dias = s.dias_restantes ?? 0
-  const irASuscripcion = (
+  const irASuscripcion = s.es_dueno && (
     <Button asChild size='sm' variant='outline'>
       <Link to='/mi-suscripcion'>Mi suscripción</Link>
     </Button>

@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
+import { useVeTodo } from '@/features/suscripcion/api'
 import {
   CambiarCuentaDialog,
   type VentaACambiar,
@@ -18,6 +19,7 @@ import { NuevaCuentaSheet } from './components/nueva-cuenta-sheet'
 export function Cuentas() {
   const cuentas = useCuentas()
   const usos = useUsosDeCuentas()
+  const veTodo = useVeTodo()
   const [cambiando, setCambiando] = useState<VentaACambiar | null>(null)
   const [abierta, setAbierta] = useState(false)
   const [busqueda, setBusqueda] = useState('')
@@ -39,12 +41,14 @@ export function Cuentas() {
     <div className='flex flex-col gap-8'>
       <PageHeader
         title='Cuentas'
-        description='Las cuentas que te entregan tus proveedores, con sus datos de acceso listos para copiar.'
+        description='Las cuentas del negocio, con sus datos de acceso listos para copiar.'
         actions={
-          <Button onClick={() => setAbierta(true)} className='gap-2'>
-            <Plus className='size-4' />
-            Nueva cuenta
-          </Button>
+          veTodo && (
+            <Button onClick={() => setAbierta(true)} className='gap-2'>
+              <Plus className='size-4' />
+              Nueva cuenta
+            </Button>
+          )
         }
       />
 
@@ -55,7 +59,9 @@ export function Cuentas() {
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             aria-label='Buscar cuenta'
-            placeholder='Plataforma, correo o proveedor'
+            placeholder={
+              veTodo ? 'Plataforma, correo o proveedor' : 'Plataforma o correo'
+            }
             className='h-10 ps-9'
           />
         </div>
@@ -90,12 +96,18 @@ export function Cuentas() {
           <EmptyState
             icon={KeyRound}
             title='Todavía no hay cuentas'
-            description='Registra la primera cuenta de tu proveedor. Cada plataforma pide solo sus datos: Netflix con perfiles y PIN, ChatGPT con correo y contraseña.'
+            description={
+              veTodo
+                ? 'Registra la primera cuenta de tu proveedor. Cada plataforma pide solo sus datos: Netflix con perfiles y PIN, ChatGPT con correo y contraseña.'
+                : 'El dueño o un socio del negocio las registra.'
+            }
             actions={
-              <Button onClick={() => setAbierta(true)} className='gap-2'>
-                <Plus className='size-4' />
-                Registrar cuenta
-              </Button>
+              veTodo && (
+                <Button onClick={() => setAbierta(true)} className='gap-2'>
+                  <Plus className='size-4' />
+                  Registrar cuenta
+                </Button>
+              )
             }
           />
         </div>
@@ -110,8 +122,9 @@ export function Cuentas() {
               key={c.id}
               cuenta={c}
               usos={usos.data?.get(c.id) ?? []}
-              onEditar={() => setEditandoId(c.id)}
+              onEditar={veTodo ? () => setEditandoId(c.id) : undefined}
               onCambiar={(u) =>
+                u.suscripcionId !== null &&
                 setCambiando({
                   id: u.suscripcionId,
                   cliente: u.cliente,

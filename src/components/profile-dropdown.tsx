@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { SignOutDialog } from '@/components/sign-out-dialog'
+import { useRolTexto } from '@/features/suscripcion/api'
 
 export function ProfileDropdown() {
   const [open, setOpen] = useDialogState()
@@ -20,7 +21,7 @@ export function ProfileDropdown() {
   const nombre = perfil?.nombre || user?.email?.split('@')[0] || 'Usuario'
   const email = user?.email || 'usuario@proventas.pe'
   const esAdmin = perfil?.rol === 'admin'
-  const rolTexto = esAdmin ? 'Admin de la plataforma' : 'Vendedor(a)'
+  const rolTexto = useRolTexto()
   const iniciales =
     nombre
       .split(' ')

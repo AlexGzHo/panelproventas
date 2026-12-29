@@ -1,77 +1,66 @@
 import { useQuery } from '@tanstack/react-query'
-import { hoyEnLima } from '@/lib/fechas'
+import { todasLasFilas } from '@/lib/paginas'
 import { supabase } from '@/lib/supabase'
 
 export { RANGOS, limitesDeRango, type Rango } from './rangos'
 
-export type VentaReporte = {
-  id: number
-  fechaVenta: string
-  fechaInicio: string
-  fechaFin: string
-  precio: number
-  costo: number
-  metodoPago: string | null
-  esRenovacion: boolean
-  vendidoPor: string | null
-  cliente: { id: number; nombre: string; telefono: string | null }
-  producto: string
-  plataforma: { id: number; nombre: string; color: string | null }
-  proveedor: { id: number; nombre: string } | null
-  /** La venta tiene cuenta asignada (con o sin proveedor). */
-  conCuenta: boolean
+export type Grupo = {
+  clave: string
+  nombre: string | null
+  color?: string | null
+  ventas: number
+  ingresos: number
+  /** null: quien mira es vendedor y no ve ganancias. */
+  ganancia: number | null
 }
 
-/** Ventas no anuladas vendidas dentro del rango. */
-export function useVentasDelRango(desde: string, hasta: string) {
+export type Reporte = {
+  ventas: number
+  renovaciones: number
+  ingresos: number
+  ganancia: number | null
+  /** Ventas que vencieron dentro del periodo, y cuántas se renovaron. */
+  terminadas: number
+  renovadas: number
+  clientes: {
+    clave: string
+    nombre: string
+    ventas: number
+    ingresos: number
+  }[]
+  plataformas: Grupo[]
+  origenes: Grupo[]
+  vendedores: Grupo[]
+}
+
+/** Totales del periodo (sin anuladas), sumados en la base. */
+export function useReporte(desde: string, hasta: string) {
   return useQuery({
-    queryKey: ['reportes', 'ventas', desde, hasta],
-    queryFn: async (): Promise<VentaReporte[]> => {
-      const { data, error } = await supabase
-        .from('suscripciones')
-        .select(
-          `id, fecha_venta, fecha_inicio, fecha_fin, precio_venta, costo, metodo_pago, renovacion_de, vendido_por,
-           clientes ( id, nombre, telefono ),
-           productos ( nombre, plataformas ( id, nombre, color ) ),
-           cuentas!suscripciones_cuenta_id_fkey ( proveedores ( id, nombre ) )`
-        )
-        .eq('anulada', false)
-        .gte('fecha_venta', desde)
-        .lte('fecha_venta', hasta)
-        .order('fecha_venta', { ascending: false })
-        .range(0, 9999)
+    queryKey: ['reportes', 'resumen', desde, hasta],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('reporte_ventas', {
+        p_desde: desde,
+        p_hasta: hasta,
+      })
       if (error) throw error
-      return (data ?? []).map((s) => ({
-        id: s.id,
-        fechaVenta: s.fecha_venta,
-        fechaInicio: s.fecha_inicio,
-        fechaFin: s.fecha_fin,
-        precio: Number(s.precio_venta),
-        costo: Number(s.costo),
-        metodoPago: s.metodo_pago,
-        esRenovacion: s.renovacion_de !== null,
-        vendidoPor: s.vendido_por,
-        cliente: {
-          id: s.clientes.id,
-          nombre: s.clientes.nombre,
-          telefono: s.clientes.telefono,
-        },
-        producto: s.productos.nombre,
-        plataforma: {
-          id: s.productos.plataformas.id,
-          nombre: s.productos.plataformas.nombre,
-          color: s.productos.plataformas.color,
-        },
-        conCuenta: s.cuentas !== null,
-        proveedor: s.cuentas?.proveedores
-          ? {
-              id: s.cuentas.proveedores.id,
-              nombre: s.cuentas.proveedores.nombre,
-            }
-          : null,
-      }))
+      return data as Reporte
     },
   })
+}
+
+/** Cada venta no anulada del periodo, para exportar. */
+export function ventasDelRango(desde: string, hasta: string) {
+  return todasLasFilas((primera, ultima) =>
+    supabase
+      .from('v_suscripciones')
+      .select('*')
+      .eq('anulada', false)
+      .gte('fecha_venta', desde)
+      .lte('fecha_venta', hasta)
+      .order('fecha_venta', { ascending: false })
+      .order('id', { ascending: false })
+      .range(primera, ultima)
+  )
 }
 
 /** Meses del rango desde la vista de ingresos (incluye meses en cero). */
@@ -81,7 +70,7 @@ export function useMesesDelRango(desde: string, hasta: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('v_ingresos_mensuales')
-        .select('mes, ventas, ingresos, costos, ganancia')
+        .select('mes, ventas, ingresos, ganancia')
         .gte('mes', `${desde.slice(0, 7)}-01`)
         .lte('mes', hasta)
         .order('mes')
@@ -90,42 +79,8 @@ export function useMesesDelRango(desde: string, hasta: string) {
         mes: m.mes ?? '',
         ventas: Number(m.ventas ?? 0),
         ingresos: Number(m.ingresos ?? 0),
-        ganancia: Number(m.ganancia ?? 0),
+        ganancia: m.ganancia === null ? null : Number(m.ganancia),
       }))
     },
   })
-}
-
-/**
- * Tasa de renovación: de las ventas que terminaron dentro del rango (ya
- * vencidas), cuántas se renovaron.
- */
-export function useRenovacion(desde: string, hasta: string) {
-  return useQuery({
-    queryKey: ['reportes', 'renovacion', desde, hasta],
-    queryFn: async () => {
-      const ayer = sumarDias(hoyEnLima(), -1)
-      const tope = hasta < ayer ? hasta : ayer
-      if (tope < desde) return { terminadas: 0, renovadas: 0 }
-      const { data, error } = await supabase
-        .from('v_suscripciones')
-        .select('estado')
-        .in('estado', ['renovada', 'vencida'])
-        .gte('fecha_fin', desde)
-        .lte('fecha_fin', tope)
-        .range(0, 9999)
-      if (error) throw error
-      const filas = data ?? []
-      return {
-        terminadas: filas.length,
-        renovadas: filas.filter((f) => f.estado === 'renovada').length,
-      }
-    },
-  })
-}
-
-function sumarDias(fecha: string, dias: number) {
-  const d = new Date(`${fecha}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + dias)
-  return d.toISOString().slice(0, 10)
 }

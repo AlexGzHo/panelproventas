@@ -31,6 +31,7 @@ import {
   useCuentas,
   type Cuenta,
 } from '@/features/cuentas/api'
+import { useVeTodo } from '@/features/suscripcion/api'
 import { useAccionesVenta } from '@/features/ventas/acciones'
 import type { VentaFila } from '@/features/ventas/api'
 import { EstadoBadge } from '@/features/ventas/components/estado-badge'
@@ -60,6 +61,7 @@ export function Inicio() {
   const resumen = useResumenMes()
   const paraRenovar = useParaRenovar()
   const cuentas = useCuentas()
+  const veTodo = useVeTodo()
 
   const hoy = hoyEnLima()
   const cuentasPorVencer = (cuentas.data ?? []).filter(
@@ -82,6 +84,7 @@ export function Inicio() {
         error={resumen.isError}
         mes={resumen.data?.mes ?? null}
         porRenovar={paraRenovar.data?.length ?? 0}
+        conGanancia={veTodo}
       />
 
       {sinVentas && (
@@ -95,8 +98,8 @@ export function Inicio() {
                 Registra tu primera venta
               </h2>
               <p className='max-w-xl text-sm text-muted-foreground'>
-                Elige el cliente y el producto. El precio, el costo y la fecha
-                de vencimiento se completan solos desde el catálogo.
+                Elige el cliente y el producto. El precio y la fecha de
+                vencimiento se completan solos desde el catálogo.
               </p>
             </div>
           </div>
@@ -115,7 +118,7 @@ export function Inicio() {
           description={`Vencen en 3 días o vencieron hace menos de ${DIAS_VENCIDA_VISIBLE}`}
           action={
             <div className='flex gap-1'>
-              <MensajeRecordatorioDialog />
+              {veTodo && <MensajeRecordatorioDialog />}
               <Button variant='ghost' size='sm' asChild>
                 <Link to='/ventas'>Ver ventas</Link>
               </Button>
@@ -142,34 +145,36 @@ export function Inicio() {
           )}
         </Panel>
 
-        <Panel
-          title='Cuentas que vencen'
-          description={`Vencen en los próximos ${DIAS_AVISO_CUENTA} días o ya vencieron`}
-          action={
-            <Button variant='ghost' size='sm' asChild>
-              <Link to='/cuentas'>Ver cuentas</Link>
-            </Button>
-          }
-        >
-          {cuentas.isLoading ? (
-            <FilasCargando />
-          ) : cuentas.isError ? (
-            <ErrorPanel onReintentar={() => void cuentas.refetch()} />
-          ) : cuentasPorVencer.length ? (
-            <ul className='divide-y'>
-              {cuentasPorVencer.map((c) => (
-                <FilaCuenta key={c.id} cuenta={c} hoy={hoy} />
-              ))}
-            </ul>
-          ) : (
-            <EmptyState
-              size='compact'
-              icon={KeyRound}
-              title='Sin pagos pendientes'
-              description='Ninguna cuenta de proveedor vence esta semana.'
-            />
-          )}
-        </Panel>
+        {veTodo && (
+          <Panel
+            title='Cuentas que vencen'
+            description={`Vencen en los próximos ${DIAS_AVISO_CUENTA} días o ya vencieron`}
+            action={
+              <Button variant='ghost' size='sm' asChild>
+                <Link to='/cuentas'>Ver cuentas</Link>
+              </Button>
+            }
+          >
+            {cuentas.isLoading ? (
+              <FilasCargando />
+            ) : cuentas.isError ? (
+              <ErrorPanel onReintentar={() => void cuentas.refetch()} />
+            ) : cuentasPorVencer.length ? (
+              <ul className='divide-y'>
+                {cuentasPorVencer.map((c) => (
+                  <FilaCuenta key={c.id} cuenta={c} hoy={hoy} />
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                size='compact'
+                icon={KeyRound}
+                title='Sin pagos pendientes'
+                description='Ninguna cuenta de proveedor vence esta semana.'
+              />
+            )}
+          </Panel>
+        )}
       </div>
     </div>
   )
@@ -180,6 +185,7 @@ function ResumenMes({
   error,
   mes,
   porRenovar,
+  conGanancia,
 }: {
   cargando: boolean
   error: boolean
@@ -192,6 +198,7 @@ function ResumenMes({
     variacion_pct: number | null
   } | null
   porRenovar: number
+  conGanancia: boolean
 }) {
   const nombre = nombreMes()
   const ingresos = mes?.ingresos ?? 0
@@ -216,13 +223,17 @@ function ResumenMes({
       icono: Receipt,
       alerta: false,
     },
-    {
-      etiqueta: 'Ganancia del mes',
-      valor: formatoMoneda(mes?.ganancia ?? 0),
-      detalle: 'Ingresos menos costos',
-      icono: PiggyBank,
-      alerta: false,
-    },
+    ...(conGanancia
+      ? [
+          {
+            etiqueta: 'Ganancia del mes',
+            valor: formatoMoneda(mes?.ganancia ?? 0),
+            detalle: 'Ingresos menos costos',
+            icono: PiggyBank,
+            alerta: false,
+          },
+        ]
+      : []),
     {
       etiqueta: 'Por renovar',
       valor: String(porRenovar),
@@ -284,7 +295,7 @@ function ResumenMes({
           </div>
         </div>
 
-        <dl className='grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:border-s'>
+        <dl className='grid divide-y sm:auto-cols-fr sm:grid-flow-col sm:divide-x sm:divide-y-0 lg:border-s'>
           {metricas.map((m) => (
             <div key={m.etiqueta} className='flex flex-col gap-4 p-6'>
               <dt className='flex items-center gap-2 text-sm text-muted-foreground'>
@@ -415,7 +426,7 @@ function FilaCuenta({ cuenta, hoy }: { cuenta: Cuenta; hoy: string }) {
           </p>
           <p className='truncate text-xs text-muted-foreground'>
             {cuenta.correo ?? cuenta.usuario ?? 'Sin correo'} ·{' '}
-            {formatoMoneda(cuenta.costo)}
+            {formatoMoneda(cuenta.costo ?? 0)}
           </p>
         </div>
         <span

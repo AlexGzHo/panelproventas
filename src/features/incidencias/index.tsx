@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/page-header'
 import { Panel } from '@/components/panel'
 import { PlataformaLogo } from '@/components/plataforma-logo'
 import { useUsosDeCuentas } from '@/features/cuentas/api'
-import { usePuedeEscribir } from '@/features/suscripcion/api'
+import { usePuedeEscribir, useVeTodo } from '@/features/suscripcion/api'
 import {
   etiquetaTipo,
   useIncidencias,
@@ -24,6 +24,7 @@ import { NuevaIncidenciaDialog } from './components/nueva-incidencia-dialog'
 export function Incidencias() {
   const { data: incidencias = [], isLoading } = useIncidencias()
   const puedeEscribir = usePuedeEscribir()
+  const veTodo = useVeTodo()
   const [nueva, setNueva] = useState(false)
   const [resolver, setResolver] = useState<Incidencia | null>(null)
   const abiertas = incidencias.filter((i) => i.estado === 'abierta')
@@ -57,7 +58,7 @@ export function Incidencias() {
             titulo='Abiertas'
             vacio='No hay problemas pendientes.'
             lista={abiertas}
-            onResolver={puedeEscribir ? setResolver : undefined}
+            onResolver={puedeEscribir && veTodo ? setResolver : undefined}
           />
           {resueltas.length > 0 && (
             <Lista titulo='Resueltas' lista={resueltas} />

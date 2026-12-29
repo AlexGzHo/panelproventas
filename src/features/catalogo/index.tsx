@@ -18,6 +18,7 @@ import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
 import { PlataformaLogo } from '@/components/plataforma-logo'
 import { ETIQUETA_CAMPO } from '@/features/cuentas/campos'
+import { useVeTodo } from '@/features/suscripcion/api'
 import {
   TIPOS_CUENTA,
   usePlataformasCatalogo,
@@ -38,6 +39,7 @@ export function Catalogo() {
   const plataformas = usePlataformasCatalogo()
   const productos = useProductosCatalogo()
   const proveedores = useProveedoresCatalogo()
+  const veTodo = useVeTodo()
   const [producto, setProducto] = useState<Editando<ProductoCatalogo>>(cerrado)
   const [plataforma, setPlataforma] =
     useState<Editando<PlataformaCatalogo>>(cerrado)
@@ -48,7 +50,11 @@ export function Catalogo() {
     <div className='flex flex-col gap-8'>
       <PageHeader
         title='Catálogo'
-        description='Lo que vendes, en qué plataformas y a quién le compras.'
+        description={
+          veTodo
+            ? 'Lo que vendes, en qué plataformas y a quién le compras.'
+            : 'Lo que puedes vender y a qué precio.'
+        }
       />
 
       <Tabs defaultValue='productos' className='w-full gap-4'>
@@ -61,18 +67,28 @@ export function Catalogo() {
             <Tv className='size-4' />
             Plataformas
           </TabsTrigger>
-          <TabsTrigger value='proveedores' className='gap-2'>
-            <Truck className='size-4' />
-            Proveedores
-          </TabsTrigger>
+          {veTodo && (
+            <TabsTrigger value='proveedores' className='gap-2'>
+              <Truck className='size-4' />
+              Proveedores
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value='productos'>
           <Seccion
             titulo='Productos'
-            descripcion='Precio, costo y lo que ganas en cada venta'
+            descripcion={
+              veTodo
+                ? 'Precio, costo y lo que ganas en cada venta'
+                : 'Precio de venta y duración'
+            }
             boton='Nuevo producto'
-            onNuevo={() => setProducto({ abierto: true, fila: null })}
+            onNuevo={
+              veTodo
+                ? () => setProducto({ abierto: true, fila: null })
+                : undefined
+            }
             consulta={productos}
             vacio={{
               icono: Package,
@@ -94,19 +110,25 @@ export function Catalogo() {
                       <span className='block text-sm font-medium tabular-nums'>
                         {formatoMoneda(p.precio)}
                       </span>
-                      <span
-                        className={cn(
-                          'block text-xs tabular-nums',
-                          p.precio - p.costo < 0
-                            ? 'text-estado-vencida-text'
-                            : 'text-muted-foreground'
-                        )}
-                      >
-                        ganas {formatoMoneda(p.precio - p.costo)}
-                      </span>
+                      {p.costo !== null && (
+                        <span
+                          className={cn(
+                            'block text-xs tabular-nums',
+                            p.precio - p.costo < 0
+                              ? 'text-estado-vencida-text'
+                              : 'text-muted-foreground'
+                          )}
+                        >
+                          ganas {formatoMoneda(p.precio - p.costo)}
+                        </span>
+                      )}
                     </span>
                   }
-                  onEditar={() => setProducto({ abierto: true, fila: p })}
+                  onEditar={
+                    veTodo
+                      ? () => setProducto({ abierto: true, fila: p })
+                      : undefined
+                  }
                 />
               ))}
             </ul>
@@ -118,7 +140,11 @@ export function Catalogo() {
             titulo='Plataformas'
             descripcion='Las comunes las publica la plataforma con su logo; también puedes crear las tuyas'
             boton='Nueva plataforma'
-            onNuevo={() => setPlataforma({ abierto: true, fila: null })}
+            onNuevo={
+              veTodo
+                ? () => setPlataforma({ abierto: true, fila: null })
+                : undefined
+            }
             consulta={plataformas}
             vacio={{
               icono: Tv,
@@ -138,6 +164,7 @@ export function Catalogo() {
                       logoUrl={p.logoUrl}
                     />
                   }
+                  comun={p.comun}
                   inactivo={!p.activo}
                   titulo={p.nombre}
                   etiquetaInactivo='Inactiva'
@@ -146,7 +173,7 @@ export function Catalogo() {
                     p.campos.map((c) => ETIQUETA_CAMPO[c]).join(', ')
                   }
                   onEditar={
-                    p.comun
+                    p.comun || !veTodo
                       ? undefined
                       : () => setPlataforma({ abierto: true, fila: p })
                   }
@@ -234,7 +261,7 @@ function Seccion({
   titulo: string
   descripcion: string
   boton: string
-  onNuevo: () => void
+  onNuevo?: () => void
   consulta: {
     isLoading: boolean
     isError: boolean
@@ -255,10 +282,12 @@ function Seccion({
             {descripcion}
           </p>
         </div>
-        <Button size='sm' onClick={onNuevo} className='shrink-0 gap-1.5'>
-          <Plus className='size-3.5' />
-          {boton}
-        </Button>
+        {onNuevo && (
+          <Button size='sm' onClick={onNuevo} className='shrink-0 gap-1.5'>
+            <Plus className='size-3.5' />
+            {boton}
+          </Button>
+        )}
       </header>
       {consulta.isLoading ? (
         <div className='space-y-3 p-6'>
@@ -293,6 +322,7 @@ function Seccion({
 function Fila({
   color,
   marca,
+  comun,
   inactivo,
   etiquetaInactivo = 'Inactivo',
   titulo,
@@ -302,6 +332,7 @@ function Fila({
 }: {
   color?: string | null
   marca?: ReactNode
+  comun?: boolean
   inactivo: boolean
   etiquetaInactivo?: string
   titulo: string
@@ -346,9 +377,11 @@ function Fila({
           <Pencil className='size-4' />
         </Button>
       ) : (
-        <span className='rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground'>
-          Común
-        </span>
+        comun && (
+          <span className='rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground'>
+            Común
+          </span>
+        )
       )}
     </li>
   )

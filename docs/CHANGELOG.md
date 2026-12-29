@@ -4,6 +4,24 @@ Registro de cambios y avances por cada fase del proyecto.
 
 ---
 
+## [Equipo y roles] — Dueño, Socio y Vendedor; reportes completos (2026-12-29)
+
+### Completado
+- Migración `20261229000100_equipo_y_roles.sql`:
+  - **Dueño**: todo; solo él invita, quita y paga. **Socio**: ve y cambia todo el negocio, con costos y ganancia. **Vendedor**: solo sus ventas y sus clientes, sin costos, ganancia ni proveedores, y sin cambiar catálogo ni cuentas. Quienes ya compartían un negocio quedan como socios.
+  - El costo está protegido en la base (permiso por columna), no solo oculto. Consecuencia: en `suscripciones`, `productos` y `cuentas` no sirven `select('*')`, `count` incrustado ni `.select()` sin columnas, y **una columna nueva necesita su propio `grant select`**. Los costos se leen de `costos_del_negocio()` y `v_suscripciones`.
+  - Tope de 3 personas por negocio (dueño + activos + invitaciones pendientes). La admin lo cambia en Negocios → «Cambiar máximo de personas».
+  - Invitación por enlace: un correo, un uso, 7 días. Quitar a alguien corta el acceso al instante; sus ventas quedan.
+  - `reporte_ventas()`: los totales se suman en la base. Antes se sumaban en el navegador y pasaban a estar mal desde 1000 ventas.
+- Pantallas: Equipo y `/invitacion`. Las demás se adaptan al rol. Los CSV de Ventas y Reportes traen todas las filas.
+- Probado: permisos por rol, 8 invitaciones a la vez para un solo lugar (entró 1) y 100 000 ventas en PostgreSQL local; recorrido de socia y vendedora, y CSV de 1105 filas, contra el proyecto de prueba.
+
+### Falta
+- Aplicar en Supabase real después de `20261229000000_vendido_por.sql`, y publicar enseguida: la versión anterior del panel lee costos directo y dejaría de cargar Cuentas y Catálogo.
+- Fuera de alcance por ahora: equipos dentro del negocio, comisiones y permisos a medida.
+
+---
+
 ## [Vendido por] — De quién es cada venta (2026-12-29)
 
 ### Completado
@@ -11,7 +29,6 @@ Registro de cambios y avances por cada fase del proyecto.
 - Nueva venta y renovar: campo «Vendido por». Ventas: filtro, nombre en la lista, «Cambiar vendedor» y columna en el CSV. Reportes: tabla «Por vendedor». Solo aparece si el negocio tiene más de una persona.
 
 ### Falta
-- Pantalla para agregar un socio al negocio.
 - Aplicar la migración en Supabase, después de las `20261220*` y antes de publicar esta versión.
 
 ---

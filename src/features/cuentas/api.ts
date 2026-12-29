@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { hoyEnLima } from '@/lib/fechas'
+import { todasLasFilas } from '@/lib/paginas'
 import { supabase } from '@/lib/supabase'
 import { camposDePlataforma, type CampoAcceso } from './campos'
 
@@ -15,7 +15,8 @@ export type Cuenta = {
   usuario: string | null
   enlace: string | null
   tieneContrasena: boolean
-  costo: number
+  /** null: quien mira es vendedor y no ve costos. */
+  costo: number | null
   fechaVencimiento: string | null
   notas: string | null
   activo: boolean
@@ -44,33 +45,46 @@ const claves = {
   proveedores: ['proveedores'] as const,
 }
 
+/** Costos por id. La base solo se los da al dueño y a los socios. */
+export async function costosDelNegocio() {
+  const { data, error } = await supabase.rpc('costos_del_negocio')
+  if (error) throw error
+  return data as {
+    productos: Record<number, number>
+    cuentas: Record<number, number>
+  } | null
+}
+
 export function useCuentas() {
   return useQuery({
     queryKey: claves.cuentas,
     queryFn: async (): Promise<Cuenta[]> => {
-      const { data, error } = await supabase
-        .from('cuentas')
-        .select(
-          `id, correo, usuario, enlace, contrasena_secreto, costo,
+      const [data, costos] = await Promise.all([
+        todasLasFilas((desde, hasta) =>
+          supabase
+            .from('cuentas')
+            .select(
+              `id, correo, usuario, enlace, contrasena_secreto,
            fecha_vencimiento, notas, activo,
            plataformas ( id, nombre, color, logo_url, campos_acceso ),
            proveedores ( id, nombre, whatsapp ),
            cuenta_perfiles ( id, nombre, pin_secreto, archivado_en )`
-        )
-        .is('archivado_en', null)
-        .order('fecha_vencimiento', { ascending: true, nullsFirst: false })
-        .order('id', { ascending: false })
-        .range(0, 999)
+            )
+            .is('archivado_en', null)
+            .order('fecha_vencimiento', { ascending: true, nullsFirst: false })
+            .order('id', { ascending: false })
+            .range(desde, hasta)
+        ),
+        costosDelNegocio(),
+      ])
 
-      if (error) throw error
-
-      return (data ?? []).map((c) => ({
+      return data.map((c) => ({
         id: c.id,
         correo: c.correo,
         usuario: c.usuario,
         enlace: c.enlace,
         tieneContrasena: c.contrasena_secreto !== null,
-        costo: c.costo,
+        costo: costos?.cuentas[c.id] ?? null,
         fechaVencimiento: c.fecha_vencimiento,
         notas: c.notas,
         activo: c.activo,
@@ -352,47 +366,6 @@ export function useEditarCuenta() {
   })
 }
 
-export type OcupacionPerfil = {
-  suscripcionId: number
-  clienteId: number
-  cliente: string
-  fechaFin: string
-}
-
-/**
- * Quién usa hoy cada perfil: la venta no anulada más larga que sigue vigente
- * o por vencer. Un perfil que no está en el mapa está libre.
- */
-export function useOcupacionPerfiles() {
-  return useQuery({
-    queryKey: ['cuentas', 'ocupacion'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('suscripciones')
-        .select('id, cuenta_perfil_id, fecha_fin, clientes ( id, nombre )')
-        .eq('anulada', false)
-        .gte('fecha_fin', hoyEnLima())
-        .not('cuenta_perfil_id', 'is', null)
-        .order('fecha_fin', { ascending: false })
-        .range(0, 9999)
-      if (error) throw error
-      const mapa = new Map<number, OcupacionPerfil>()
-      for (const s of data ?? []) {
-        const perfil = s.cuenta_perfil_id as number
-        if (!mapa.has(perfil)) {
-          mapa.set(perfil, {
-            suscripcionId: s.id,
-            clienteId: s.clientes.id,
-            cliente: s.clientes.nombre,
-            fechaFin: s.fecha_fin,
-          })
-        }
-      }
-      return mapa
-    },
-  })
-}
-
 /** Cambia la fecha en que la cuenta vence con el proveedor (y permite deshacer). */
 export function useCambiarVencimientoCuenta() {
   const queryClient = useQueryClient()
@@ -411,7 +384,8 @@ export function useCambiarVencimientoCuenta() {
 }
 
 export type UsoCuenta = {
-  suscripcionId: number
+  /** null: la vendió otra persona, y un vendedor no ve de quién es. */
+  suscripcionId: number | null
   clienteId: number
   cliente: string
   telefono: string | null
@@ -419,42 +393,62 @@ export type UsoCuenta = {
   fechaFin: string
 }
 
-/**
- * Clientes que hoy usan cada cuenta (ventas no anuladas que no han vencido),
- * uno por cliente y perfil, con su venta que termina más tarde.
- */
+const CLIENTE_AJENO = 0
+
+/** Quién usa hoy cada cuenta, de la venta que termina más tarde a la que termina antes. */
+const consultaOcupacion = {
+  queryKey: ['cuentas', 'ocupacion'],
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc('ocupacion_cuentas')
+    if (error) throw error
+    return (
+      data as {
+        cuenta_id: number
+        perfil_id: number | null
+        fecha_fin: string
+        suscripcion_id: number | null
+        cliente_id: number | null
+        cliente: string | null
+        telefono: string | null
+      }[]
+    ).map((s) => ({
+      cuentaId: s.cuenta_id,
+      suscripcionId: s.suscripcion_id,
+      clienteId: s.cliente_id ?? CLIENTE_AJENO,
+      cliente: s.cliente ?? 'cliente de otro vendedor',
+      telefono: s.telefono,
+      perfilId: s.perfil_id,
+      fechaFin: s.fecha_fin,
+    }))
+  },
+}
+
+/** Quién usa cada perfil. Un perfil que no está en el mapa está libre. */
+export function useOcupacionPerfiles() {
+  return useQuery({
+    ...consultaOcupacion,
+    select: (usos) => {
+      const mapa = new Map<number, UsoCuenta>()
+      for (const u of usos)
+        if (u.perfilId !== null && !mapa.has(u.perfilId))
+          mapa.set(u.perfilId, u)
+      return mapa
+    },
+  })
+}
+
+/** Clientes que hoy usan cada cuenta, uno por cliente y perfil. */
 export function useUsosDeCuentas() {
   return useQuery({
-    queryKey: ['cuentas', 'usos'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('suscripciones')
-        .select(
-          'id, cuenta_id, cuenta_perfil_id, fecha_fin, clientes ( id, nombre, telefono )'
-        )
-        .eq('anulada', false)
-        .gte('fecha_fin', hoyEnLima())
-        .not('cuenta_id', 'is', null)
-        .order('fecha_fin', { ascending: false })
-        .range(0, 9999)
-      if (error) throw error
+    ...consultaOcupacion,
+    select: (usos) => {
       const porCuenta = new Map<number, UsoCuenta[]>()
       const vistos = new Set<string>()
-      for (const s of data ?? []) {
-        const cuenta = s.cuenta_id as number
-        const clave = `${cuenta}-${s.clientes.id}-${s.cuenta_perfil_id ?? 'x'}`
+      for (const u of usos) {
+        const clave = `${u.cuentaId}-${u.clienteId}-${u.perfilId ?? 'x'}`
         if (vistos.has(clave)) continue
         vistos.add(clave)
-        const lista = porCuenta.get(cuenta) ?? []
-        lista.push({
-          suscripcionId: s.id,
-          clienteId: s.clientes.id,
-          cliente: s.clientes.nombre,
-          telefono: s.clientes.telefono,
-          perfilId: s.cuenta_perfil_id,
-          fechaFin: s.fecha_fin,
-        })
-        porCuenta.set(cuenta, lista)
+        porCuenta.set(u.cuentaId, [...(porCuenta.get(u.cuentaId) ?? []), u])
       }
       for (const lista of porCuenta.values()) {
         lista.sort((a, b) => a.cliente.localeCompare(b.cliente))

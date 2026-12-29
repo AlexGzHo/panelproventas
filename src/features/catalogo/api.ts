@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TablesInsert } from '@/types/database'
 import { supabase } from '@/lib/supabase'
+import { costosDelNegocio } from '@/features/cuentas/api'
 import { camposDePlataforma, type CampoAcceso } from '@/features/cuentas/campos'
 
 export const TIPOS_CUENTA = [
@@ -30,7 +31,8 @@ export type ProductoCatalogo = {
   tipoCuenta: string
   duracionMeses: number
   precio: number
-  costo: number
+  /** null: quien mira es vendedor y no ve costos. */
+  costo: number | null
   activo: boolean
 }
 
@@ -79,10 +81,11 @@ export function useProductosCatalogo() {
   return useQuery({
     queryKey: ['catalogo', 'productos'],
     queryFn: async (): Promise<ProductoCatalogo[]> => {
+      const costos = await costosDelNegocio()
       const { data, error } = await supabase
         .from('productos')
         .select(
-          'id, nombre, tipo_cuenta, duracion_meses, precio_venta, costo, activo, plataformas ( id, nombre, color )'
+          'id, nombre, tipo_cuenta, duracion_meses, precio_venta, activo, plataformas ( id, nombre, color )'
         )
       if (error) throw error
       return (data ?? [])
@@ -95,7 +98,7 @@ export function useProductosCatalogo() {
           tipoCuenta: p.tipo_cuenta,
           duracionMeses: p.duracion_meses,
           precio: Number(p.precio_venta),
-          costo: Number(p.costo),
+          costo: costos?.productos[p.id] ?? null,
           activo: p.activo,
         }))
         .sort(

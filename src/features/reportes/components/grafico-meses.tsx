@@ -11,9 +11,14 @@ import {
 import { formatoMoneda } from '@/lib/formato'
 import { Button } from '@/components/ui/button'
 
-type Mes = { mes: string; ventas: number; ingresos: number; ganancia: number }
+type Mes = {
+  mes: string
+  ventas: number
+  ingresos: number
+  ganancia: number | null
+}
 
-const SERIES = [
+const TODAS_LAS_SERIES = [
   { clave: 'ingresos', nombre: 'Ingresos', color: 'var(--chart-1)' },
   { clave: 'ganancia', nombre: 'Ganancia', color: 'var(--chart-2)' },
 ] as const
@@ -30,6 +35,11 @@ function nombreMes(mes: string, largo = false) {
 /** Ingresos y ganancia por mes: barras agrupadas en un solo eje (ambos en S/). */
 export function GraficoMeses({ meses }: { meses: Mes[] }) {
   const [verTabla, setVerTabla] = useState(false)
+  // Sin ganancia (vendedor) solo se dibujan los ingresos
+  const conGanancia = meses.some((m) => m.ganancia !== null)
+  const SERIES = TODAS_LAS_SERIES.filter(
+    (s) => conGanancia || s.clave !== 'ganancia'
+  )
 
   return (
     <div className='flex flex-1 flex-col gap-4 p-6'>
@@ -63,7 +73,9 @@ export function GraficoMeses({ meses }: { meses: Mes[] }) {
               <th className='py-2 font-medium'>Mes</th>
               <th className='py-2 text-right font-medium'>Ventas</th>
               <th className='py-2 text-right font-medium'>Ingresos</th>
-              <th className='py-2 text-right font-medium'>Ganancia</th>
+              {conGanancia && (
+                <th className='py-2 text-right font-medium'>Ganancia</th>
+              )}
             </tr>
           </thead>
           <tbody className='tabular-nums'>
@@ -72,7 +84,11 @@ export function GraficoMeses({ meses }: { meses: Mes[] }) {
                 <td className='py-2 capitalize'>{nombreMes(m.mes, true)}</td>
                 <td className='py-2 text-right'>{m.ventas}</td>
                 <td className='py-2 text-right'>{formatoMoneda(m.ingresos)}</td>
-                <td className='py-2 text-right'>{formatoMoneda(m.ganancia)}</td>
+                {m.ganancia !== null && (
+                  <td className='py-2 text-right'>
+                    {formatoMoneda(m.ganancia)}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -81,7 +97,11 @@ export function GraficoMeses({ meses }: { meses: Mes[] }) {
         <div
           className='h-60'
           role='img'
-          aria-label='Gráfico de ingresos y ganancia por mes'
+          aria-label={
+            conGanancia
+              ? 'Gráfico de ingresos y ganancia por mes'
+              : 'Gráfico de ingresos por mes'
+          }
         >
           <ResponsiveContainer width='100%' height='100%'>
             <BarChart data={meses} barGap={2} barCategoryGap='30%'>
@@ -94,7 +114,7 @@ export function GraficoMeses({ meses }: { meses: Mes[] }) {
                 tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
               />
               <YAxis
-                width={64}
+                width={72}
                 tickLine={false}
                 axisLine={false}
                 tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
@@ -121,7 +141,7 @@ export function GraficoMeses({ meses }: { meses: Mes[] }) {
                               {s.nombre}
                             </span>
                             <span className='ms-auto font-medium tabular-nums'>
-                              {formatoMoneda(fila[s.clave])}
+                              {formatoMoneda(fila[s.clave] ?? 0)}
                             </span>
                           </p>
                         )

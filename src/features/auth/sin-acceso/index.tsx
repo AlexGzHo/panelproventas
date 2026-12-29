@@ -21,15 +21,15 @@ export function SinAcceso() {
     <AuthLayout>
       <div className='space-y-2'>
         <h1 className='font-heading text-2xl font-bold tracking-[-0.02em]'>
-          Tu usuario aún no tiene acceso
+          Tu usuario no tiene acceso
         </h1>
         <p className='text-sm text-muted-foreground'>
           Entraste como{' '}
           <span className='font-medium text-foreground'>
             {user?.email ?? 'este usuario'}
           </span>
-          , pero este usuario está desactivado. Escribe a la administración de
-          la plataforma para revisarlo.
+          , pero este usuario ya no está activo en ningún negocio. Habla con el
+          dueño del negocio, o abre el enlace de invitación que te envíen.
         </p>
       </div>
       <Button

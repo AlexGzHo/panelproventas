@@ -19,7 +19,9 @@ import { EstadoSuscripcionBadge } from '@/features/suscripcion/components/estado
 import {
   entrarSoporte,
   useAdminNegocios,
+  useCambiarMaxPersonas,
   useDarTiempo,
+  useMaxPersonas,
   useSuspender,
   type NegocioAdmin,
 } from './api'
@@ -29,6 +31,7 @@ export function AdminNegocios() {
   const [busqueda, setBusqueda] = useState('')
   const [tiempo, setTiempo] = useState<NegocioAdmin | null>(null)
   const [suspender, setSuspender] = useState<NegocioAdmin | null>(null)
+  const [personas, setPersonas] = useState<NegocioAdmin | null>(null)
 
   const resumen = useMemo(
     () => ({
@@ -174,6 +177,9 @@ export function AdminNegocios() {
                           ? `Ver en modo soporte (hasta ${new Date(n.soporte_hasta).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })})`
                           : 'Soporte: el vendedor no dio acceso'}
                       </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setPersonas(n)}>
+                        Cambiar máximo de personas
+                      </DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => setSuspender(n)}>
                         {n.suspendido ? 'Reactivar' : 'Suspender'}
                       </DropdownMenuItem>
@@ -188,6 +194,13 @@ export function AdminNegocios() {
 
       {tiempo && (
         <DarTiempoDialog negocio={tiempo} onCerrar={() => setTiempo(null)} />
+      )}
+      {personas && (
+        <MaxPersonasDialog
+          key={personas.id}
+          negocio={personas}
+          onCerrar={() => setPersonas(null)}
+        />
       )}
       {suspender && (
         <SuspenderDialog
@@ -250,6 +263,53 @@ function DarTiempoDialog({
           value={nota}
           onChange={(e) => setNota(e.target.value)}
           placeholder='Pago en efectivo, cortesía…'
+        />
+      </div>
+    </DialogoAccion>
+  )
+}
+
+function MaxPersonasDialog({
+  negocio,
+  onCerrar,
+}: {
+  negocio: NegocioAdmin
+  onCerrar: () => void
+}) {
+  const actual = useMaxPersonas(negocio.id)
+  const cambiar = useCambiarMaxPersonas()
+  const [max, setMax] = useState<string | null>(null)
+  const valor = max ?? String(actual.data ?? '')
+  return (
+    <DialogoAccion
+      abierto
+      onOpenChange={(a) => !a && onCerrar()}
+      titulo={`Personas de ${negocio.nombre}`}
+      descripcion='Cuántas personas pueden usar este negocio, con el dueño incluido. Si bajas el número no se quita a nadie, pero no podrán sumar más.'
+      confirmar='Guardar'
+      pendiente={cambiar.isPending}
+      deshabilitado={!Number(valor) || Number(valor) === actual.data}
+      onConfirmar={() =>
+        cambiar.mutate(
+          { negocio: negocio.id, max: Number(valor) },
+          {
+            onSuccess: () => {
+              toast.success(`${negocio.nombre}: máximo ${valor} personas`)
+              onCerrar()
+            },
+          }
+        )
+      }
+    >
+      <div className='space-y-1.5'>
+        <Label htmlFor='max-personas'>Máximo de personas</Label>
+        <Input
+          id='max-personas'
+          type='number'
+          min={1}
+          max={50}
+          value={valor}
+          onChange={(e) => setMax(e.target.value)}
         />
       </div>
     </DialogoAccion>

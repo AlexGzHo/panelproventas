@@ -26,13 +26,13 @@ export function usePapelera() {
       const [clientes, cuentas, perfiles] = await Promise.all([
         supabase
           .from('clientes')
-          .select('id, nombre, telefono, archivado_en, suscripciones ( count )')
+          .select('id, nombre, telefono, archivado_en, suscripciones ( id )')
           .not('archivado_en', 'is', null)
           .order('archivado_en', { ascending: false }),
         supabase
           .from('cuentas')
           .select(
-            'id, correo, usuario, archivado_en, plataformas ( nombre ), suscripciones ( count )'
+            'id, correo, usuario, archivado_en, plataformas ( nombre ), suscripciones ( id )'
           )
           .not('archivado_en', 'is', null)
           .order('archivado_en', { ascending: false }),
@@ -46,7 +46,6 @@ export function usePapelera() {
       ])
       for (const r of [clientes, cuentas, perfiles]) if (r.error) throw r.error
 
-      const cuenta = (n: number | undefined) => (n ?? 0) > 0
       return [
         ...(clientes.data ?? []).map((c) => ({
           tabla: 'clientes' as const,
@@ -54,7 +53,7 @@ export function usePapelera() {
           titulo: c.nombre,
           detalle: c.telefono ?? 'Cliente',
           archivadoEn: c.archivado_en!,
-          conVentas: cuenta(c.suscripciones[0]?.count),
+          conVentas: c.suscripciones.length > 0,
         })),
         ...(cuentas.data ?? []).map((c) => ({
           tabla: 'cuentas' as const,
@@ -62,7 +61,7 @@ export function usePapelera() {
           titulo: `${c.plataformas.nombre} · ${c.correo ?? c.usuario ?? 'sin correo'}`,
           detalle: 'Cuenta con sus perfiles',
           archivadoEn: c.archivado_en!,
-          conVentas: cuenta(c.suscripciones[0]?.count),
+          conVentas: c.suscripciones.length > 0,
         })),
         ...(perfiles.data ?? [])
           // Los perfiles de una cuenta borrada se restauran con la cuenta
